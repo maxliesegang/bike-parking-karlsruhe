@@ -1,5 +1,5 @@
-import { PeerGroup } from "@/lib/osm/peerGroups";
-import { Rating } from "@/lib/osm/regionMetrics";
+import type { PeerGroup } from "@/lib/osm/peerGroups";
+import type { Rating } from "@/lib/osm/regionMetrics";
 
 // URL (relative to the Next basePath) of the choropleth polygons.
 export const REGION_SHAPES_URL = "/data/regions.geojson";

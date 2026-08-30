@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import maplibregl, { type Map } from "maplibre-gl";
+import maplibregl, { type Map as MaplibreMap } from "maplibre-gl";
 import {
   KARLSRUHE_CENTER,
   KARLSRUHE_ZOOM,
@@ -15,7 +15,7 @@ import {
  * loading state first.
  */
 export function useMapLibre() {
-  const [map, setMap] = useState<Map | null>(null);
+  const [map, setMap] = useState<MaplibreMap | null>(null);
 
   const containerRef = useCallback((container: HTMLDivElement) => {
     const instance = new maplibregl.Map({

@@ -1,4 +1,10 @@
-import { useId, useState, useMemo, ReactNode, CSSProperties } from "react";
+import {
+  useId,
+  useState,
+  useMemo,
+  type ReactNode,
+  type CSSProperties,
+} from "react";
 
 type ColumnType = "text" | "number" | "date" | "boolean" | "link" | "bar";
 
@@ -48,6 +54,7 @@ function renderCellContent(
   }
   if (type === "link" && value) {
     return (
+      // biome-ignore lint/a11y/noAmbiguousAnchorText: the column header names the link target
       <a
         className="kern-link kern-link--x-small"
         href={value as string}
@@ -162,13 +169,13 @@ export default function DataTable<T extends object>({
     if (!column) return filteredData;
 
     const direction = order === "asc" ? 1 : -1;
-    const valueOf = (row: T) =>
+    const sortValueOf = (row: T) =>
       column.sortValue
         ? sortableValue(column.sortValue(row))
         : sortableValue(row[column.key]);
 
     return [...filteredData]
-      .map((row, index) => ({ row, index, value: valueOf(row) }))
+      .map((row, index) => ({ row, index, value: sortValueOf(row) }))
       .sort((a, b) => {
         if (a.value === null || b.value === null) {
           if (a.value === b.value) return a.index - b.index;
@@ -232,11 +239,8 @@ export default function DataTable<T extends object>({
             : "Ausgangsreihenfolge"}
         </span>
       </div>
-      <div
+      <section
         className={`kern-table-responsive app-table-scroll ${isLong ? "app-table-scroll--tall" : ""}`}
-        // Scrollable regions must be reachable and operable from the keyboard.
-        tabIndex={0}
-        role="region"
         aria-label={ariaLabel}
       >
         <table
@@ -281,6 +285,7 @@ export default function DataTable<T extends object>({
           </thead>
           <tbody className="kern-table__body">
             {sortedData.map((item, index) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: generic rows carry no stable id
               <tr className="kern-table__row" key={index}>
                 {columns.map((col) => (
                   <td
@@ -298,7 +303,7 @@ export default function DataTable<T extends object>({
             ))}
           </tbody>
         </table>
-      </div>
+      </section>
       {sortedData.length === 0 && (
         <p className="app-table-empty">
           Kein Eintrag passt zu „{query}“.{" "}

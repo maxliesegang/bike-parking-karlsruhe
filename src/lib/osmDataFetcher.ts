@@ -1,5 +1,10 @@
-import fs from "fs";
-import { FeatureCollection, Feature, Polygon, MultiPolygon } from "geojson";
+import fs from "node:fs";
+import type {
+  FeatureCollection,
+  Feature,
+  Polygon,
+  MultiPolygon,
+} from "geojson";
 import { OSM_DATA_PATH, OSM_STADTTEILE_PATH } from "./config";
 
 export interface DistrictFeature {
@@ -66,7 +71,7 @@ export function loadStadtteilBoundaries(): DistrictFeature[] {
         return {
           name: props.name || "Unknown",
           adminLevel: parseInt(props.admin_level || "0", 10),
-          population: isNaN(pop) ? null : pop,
+          population: Number.isNaN(pop) ? null : pop,
           polygons: coords,
         };
       });
@@ -83,7 +88,7 @@ export function loadStadtteilBoundaries(): DistrictFeature[] {
         return {
           name: tags.name || "Unknown",
           adminLevel: parseInt(tags.admin_level || "0", 10),
-          population: isNaN(pop) ? null : pop,
+          population: Number.isNaN(pop) ? null : pop,
           polygons: extractPolygonsFromOverpassElement(el),
         };
       })

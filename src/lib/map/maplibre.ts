@@ -1,7 +1,10 @@
 // Shared MapLibre GL setup for the two maps on the site. Client-only — every
 // helper here touches `window` via maplibre-gl, so it must be reached through a
 // `dynamic(..., { ssr: false })` component.
-import maplibregl, { type GeoJSONSource, type Map } from "maplibre-gl";
+import maplibregl, {
+  type GeoJSONSource,
+  type Map as MaplibreMap,
+} from "maplibre-gl";
 
 export const MAP_STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
 
@@ -34,7 +37,7 @@ export interface MapPoint {
  * the layers that render it.
  */
 export function ensurePointSource<T extends MapPoint>(
-  map: Map,
+  map: MaplibreMap,
   sourceId: string,
   items: T[],
   options: { cluster?: boolean } = {},
@@ -73,7 +76,7 @@ export function ensurePointSource<T extends MapPoint>(
  * which is the part of the shape the reader was pointing at.
  */
 export function bindPointPopup<T>(
-  map: Map,
+  map: MaplibreMap,
   layerId: string,
   render: (properties: T) => string,
 ): void {
@@ -97,7 +100,7 @@ export function bindPointPopup<T>(
 
 /** Zooms into a cluster on click, up to the zoom where it breaks apart. */
 export function bindClusterZoom(
-  map: Map,
+  map: MaplibreMap,
   layerId: string,
   sourceId: string,
 ): void {
@@ -121,7 +124,7 @@ export function bindClusterZoom(
   bindPointerCursor(map, layerId);
 }
 
-function bindPointerCursor(map: Map, layerId: string): void {
+function bindPointerCursor(map: MaplibreMap, layerId: string): void {
   map.on("mouseenter", layerId, () => {
     map.getCanvas().style.cursor = "pointer";
   });

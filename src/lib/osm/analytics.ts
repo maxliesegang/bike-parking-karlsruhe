@@ -1,5 +1,5 @@
-import { OsmBikeParking } from "@/models/osm-bike-parking";
-import { Abstellanlage } from "@/models/abstellanlage";
+import type { OsmBikeParking } from "@/models/osm-bike-parking";
+import type { Abstellanlage } from "@/models/abstellanlage";
 import { percent, mean } from "../math";
 import { RESTRICTED_ACCESS } from "./labels";
 

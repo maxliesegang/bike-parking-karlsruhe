@@ -6,9 +6,11 @@ This file provides guidance to coding agents working with code in this repositor
 
 - `npm run dev` — start the dev server at http://localhost:3000
 - `npm run build` — produce the static export in `out/` (this is what CI deploys)
-- `npm run lint` — ESLint with `--max-warnings=0` (warnings fail CI)
-- `npm run lint:fix` — auto-fix lint issues
-- `npm run format` — Prettier over `**/*.{ts,tsx,md,mdx,css,scss}`
+- `npm run lint` — Biome (`biome check --error-on-warnings .` — warnings fail, and the formatter is part of the check, so formatting diffs fail too)
+- `npm run lint:fix` — auto-fix lint + formatting issues
+- `npm run format` — Biome formatter (`biome format --write .`)
+
+Biome's config is [biome.json](biome.json); its scope is limited to `src/`, `scripts/` and `next.config.mjs` (the large committed GeoJSON/JSON data files are not touched). It replaced both ESLint and Prettier; Markdown is no longer auto-formatted.
 - `node scripts/fetch-osm-data.mjs` — refresh the two GeoJSON files in `data/`
 
 There is no test suite. Type-checking happens implicitly via `next build` (tsconfig has `noEmit`, `strict`).
@@ -61,3 +63,13 @@ The deploy workflow fetches OSM data, **then builds** (which writes `osm-history
 - **Two derived layers are computed at build time and written to `public/data/`** (like `parkings.json`, so they stay out of static props): `coverage.json` from `buildCoverageGrid` in [coverage.ts](src/lib/osm/coverage.ts) — for every **100 m** cell inside the boundary union, the straight-line distance to the nearest facility, capped at 4 km. That is ~126.000 cells, which two encodings keep cheap: on the wire, column-aligned **runs** (`CoverageRun` — one pair of grid indices per few hundred cells, distances in units of 10 m) instead of GeoJSON squares, 457 kB / 116 kB gzipped; and on the client, `coverageFeatures` merges consecutive cells of the same colour bin into vertical strips, handing MapLibre ~14.000 rectangles instead of 126.000 squares for a pixel-identical fill. Binning happens client-side (`distanceBin`), so a break can move without rebuilding the data. The facility index inside the builder buckets at a fixed 250 m, deliberately decoupled from `CELL_M` — tying the ring search to a finer raster only means more, emptier buckets per cell. It answers the one question a point map structurally cannot: where there is _nothing_, since absence has no dot to draw. It is fetched lazily, only when its view is first opened. And `regions.geojson` from `writeRegionShapes` — the region polygons (Douglas–Peucker-simplified via `simplifyRing`, ~20 m) carrying the very `SupplyEntry` figures the /analyse table shows, so map and table cannot disagree.
 - Map colour scales live in [scales.ts](src/lib/map/scales.ts), one per encoding job and each a **single hue, light→dark**: green for supply magnitude, the attention orange for distance (darker = further = the problem), a three-step green ordinal for equipment. The choropleth's breaks are **absolute, not quantiles of the current selection**, so a region keeps its shade when the peer-group filter changes — the peer-relative judgement stays in the `RatingBadge`; its second break sits at `MIN_RATING_BASELINE`. Any view that encodes by colour renders a [MapLegend.tsx](src/components/MapLegend.tsx) under the canvas.
 - TypeScript interfaces in [src/models/](src/models/); import via the `@/*` alias. The UI is built on the **KERN UX** design system (`@kern-ux/native`, imported in [\_app.tsx](src/pages/_app.tsx)); app-specific styles and KERN-token overrides (e.g. green primary via `--kern-color-action-default`) live in [globals.css](src/styles/globals.css). Charts use Recharts. [DataTable.tsx](src/components/DataTable.tsx) is the generic sortable table (typed over its row shape, so column keys are checked against the data; supports a `bar` column type that draws a proportional in-cell fill); [StatCard.tsx](src/components/StatCard.tsx) exports `StatCard` + `RatingBadge`.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+# This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->

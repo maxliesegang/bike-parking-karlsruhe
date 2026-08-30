@@ -1,19 +1,19 @@
-import { GetStaticProps } from "next";
+import type { GetStaticProps } from "next";
 import Head from "next/head";
 import { getOsmData } from "@/lib/osmDataCache";
-import { OsmSnapshot } from "@/lib/osmHistoryMapper";
+import type { OsmSnapshot } from "@/lib/osmHistoryMapper";
 import {
   buildHistoryYears,
   summarizeHistory,
-  HistorySummary,
-  HistoryYear,
+  type HistorySummary,
+  type HistoryYear,
 } from "@/lib/osm/history";
 import { PageHeader } from "@/components/PageHeader";
 import { SectionHeader } from "@/components/SectionHeader";
 import { StatCard } from "@/components/StatCard";
 import { MethodNote } from "@/components/MethodNote";
 import HistoryChart from "@/components/HistoryChart";
-import DataTable, { Column } from "@/components/DataTable";
+import DataTable, { type Column } from "@/components/DataTable";
 
 interface YearRow {
   Jahr: string;

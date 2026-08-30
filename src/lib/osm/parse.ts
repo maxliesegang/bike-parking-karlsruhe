@@ -1,6 +1,6 @@
-import { FeatureCollection, Feature, Point } from "geojson";
-import { OsmBikeParking } from "@/models/osm-bike-parking";
-import { DistrictFeature } from "../osmDataFetcher";
+import type { FeatureCollection, Feature, Point } from "geojson";
+import type { OsmBikeParking } from "@/models/osm-bike-parking";
+import type { DistrictFeature } from "../osmDataFetcher";
 import { parkingTypeLabel, PRIVATE_ACCESS } from "./labels";
 import { findContainingRegion } from "./regions";
 
@@ -60,7 +60,7 @@ export function parseOsmBikeParking(
         id: (feature.id as number) || 0,
         name: tags.name || tags.street || "",
         type: parkingTypeLabel(tags.bicycle_parking),
-        capacity: isNaN(capacity) ? 0 : capacity,
+        capacity: Number.isNaN(capacity) ? 0 : capacity,
         region,
         regionLevel,
         covered: isTrue(tags.covered),

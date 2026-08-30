@@ -15,9 +15,9 @@
 // Usage: node scripts/backfill-history.mjs [--from 2014-01-01] [--to <date>]
 //                                          [--interval P1M] [--force]
 
-import fs from "fs";
-import path from "path";
-import { fileURLToPath } from "url";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const HISTORY_PATH = path.join(__dirname, "..", "osm-history.json");
@@ -153,7 +153,7 @@ async function ohsomePost(endpoint, params, retries = 3) {
 async function fetchCounts(area, time) {
   const data = await ohsomePost("/elements/count", { ...area, time });
   if (!Array.isArray(data?.result)) {
-    throw new Error("Unexpected count response: " + JSON.stringify(data));
+    throw new Error(`Unexpected count response: ${JSON.stringify(data)}`);
   }
   return new Map(
     data.result.map((r) => [r.timestamp.split("T")[0], Math.round(r.value)]),
@@ -172,7 +172,7 @@ async function fetchCapacities(area, time) {
     groupByKey: "capacity",
   });
   if (!Array.isArray(data?.groupByResult)) {
-    throw new Error("Unexpected groupBy response: " + JSON.stringify(data));
+    throw new Error(`Unexpected groupBy response: ${JSON.stringify(data)}`);
   }
 
   const sums = new Map();
@@ -283,7 +283,7 @@ async function main() {
 
   fs.writeFileSync(
     HISTORY_PATH,
-    JSON.stringify(sortByKey(history), null, 2) + "\n",
+    `${JSON.stringify(sortByKey(history), null, 2)}\n`,
   );
 
   const first = [...totalCounts.keys()].sort()[0];

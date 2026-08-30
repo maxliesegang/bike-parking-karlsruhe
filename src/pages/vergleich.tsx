@@ -1,15 +1,15 @@
-import { GetStaticProps } from "next";
+import type { GetStaticProps } from "next";
 import Head from "next/head";
 import { getOsmData } from "@/lib/osmDataCache";
 import { getAbstellanlagen } from "@/lib/staticDataCache";
 import {
   generateComparison,
   generateCoverageComparison,
-  ComparisonEntry,
-  CoverageEntry,
+  type ComparisonEntry,
+  type CoverageEntry,
 } from "@/lib/osm/analytics";
 import { round } from "@/lib/math";
-import DataTable, { Column } from "@/components/DataTable";
+import DataTable, { type Column } from "@/components/DataTable";
 import { PageHeader } from "@/components/PageHeader";
 import { SectionHeader } from "@/components/SectionHeader";
 import { StatCard } from "@/components/StatCard";

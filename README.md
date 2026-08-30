@@ -42,9 +42,9 @@ npm install
 ```bash
 npm run dev        # Start dev server at http://localhost:3000
 npm run build      # Static export to out/
-npm run lint       # ESLint (--max-warnings=0)
-npm run lint:fix   # Auto-fix lint issues
-npm run format     # Prettier over *.ts,*.tsx,*.md,*.css,*.scss
+npm run lint       # Biome (--error-on-warnings)
+npm run lint:fix   # Auto-fix lint + formatting issues
+npm run format     # Biome formatter
 ```
 
 ### Refresh OSM data

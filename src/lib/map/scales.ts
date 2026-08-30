@@ -1,6 +1,6 @@
 // Colour scales for the map views.
 //
-import { type ExpressionSpecification } from "maplibre-gl";
+import type { ExpressionSpecification } from "maplibre-gl";
 
 // MapLibre paints on a canvas and cannot read CSS custom properties, so every
 // value a layer uses has to exist as a literal here — same reason MAP_COLORS

@@ -8,7 +8,7 @@
 // admin level is a hard fact on every region, so nothing here rests on
 // thresholds that would need defending.
 
-import { RegionInfo } from "@/models/region";
+import type { RegionInfo } from "@/models/region";
 
 export type PeerGroup = "stadt" | "umland";
 

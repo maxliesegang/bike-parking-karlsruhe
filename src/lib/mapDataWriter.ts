@@ -1,12 +1,12 @@
-import fs from "fs";
-import path from "path";
-import { FeatureCollection, MultiPolygon } from "geojson";
-import { OsmBikeParking } from "@/models/osm-bike-parking";
-import { MapParking } from "@/models/map-parking";
-import { CoverageGrid } from "@/models/coverage";
-import { RegionShapeProperties } from "@/models/region-shape";
-import { SupplyEntry } from "./osm/regionMetrics";
-import { DistrictFeature } from "./osmDataFetcher";
+import fs from "node:fs";
+import path from "node:path";
+import type { FeatureCollection, MultiPolygon } from "geojson";
+import type { OsmBikeParking } from "@/models/osm-bike-parking";
+import type { MapParking } from "@/models/map-parking";
+import type { CoverageGrid } from "@/models/coverage";
+import type { RegionShapeProperties } from "@/models/region-shape";
+import type { SupplyEntry } from "./osm/regionMetrics";
+import type { DistrictFeature } from "./osmDataFetcher";
 import { simplifyRing } from "./geoUtils";
 import { SECURE_TYPES } from "./osm/labels";
 import {

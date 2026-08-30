@@ -1,4 +1,4 @@
-import { FeatureCollection } from "geojson";
+import type { FeatureCollection } from "geojson";
 import { JSON_URL, FETCH_TIMEOUT } from "./config";
 
 export async function fetchAbstellanlagenData(): Promise<FeatureCollection> {

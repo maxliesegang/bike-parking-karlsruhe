@@ -1,4 +1,4 @@
-import { useMemo, ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import {
   AreaChart,
   Area,
@@ -11,12 +11,12 @@ import {
   Legend,
   ResponsiveContainer,
 } from "recharts";
-import { OsmSnapshot } from "@/lib/osmHistoryMapper";
+import type { OsmSnapshot } from "@/lib/osmHistoryMapper";
 import {
   buildHistoryPoints,
   buildHistoryYears,
-  HistoryPoint,
-  HistoryYear,
+  type HistoryPoint,
+  type HistoryYear,
 } from "@/lib/osm/history";
 
 interface HistoryChartProps {

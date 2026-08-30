@@ -1,4 +1,4 @@
-import { KeyboardEvent, useRef } from "react";
+import { type KeyboardEvent, useRef } from "react";
 
 /**
  * A tablist with the keyboard behaviour the role promises: arrows move between

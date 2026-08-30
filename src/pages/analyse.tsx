@@ -1,8 +1,8 @@
-import { useState, useMemo, ReactNode } from "react";
-import { GetStaticProps } from "next";
+import { useState, useMemo, type ReactNode } from "react";
+import type { GetStaticProps } from "next";
 import Head from "next/head";
 import { getOsmData } from "@/lib/osmDataCache";
-import { generateTypeStats, TypeStats } from "@/lib/osm/analytics";
+import { generateTypeStats, type TypeStats } from "@/lib/osm/analytics";
 import {
   generateSupplyAnalysis,
   generateQualityAnalysis,
@@ -12,22 +12,22 @@ import {
   summarizeCompleteness,
   ratingBaselineOf,
   HUB_MIN_CAPACITY,
-  SupplyEntry,
-  QualityEntry,
-  BikeRideEntry,
-  BikeRideSummary,
-  CompletenessEntry,
-  CompletenessSummary,
+  type SupplyEntry,
+  type QualityEntry,
+  type BikeRideEntry,
+  type BikeRideSummary,
+  type CompletenessEntry,
+  type CompletenessSummary,
 } from "@/lib/osm/regionMetrics";
 import {
   buildPeerGroups,
-  PeerGroup,
+  type PeerGroup,
   PEER_GROUPS,
   PEER_GROUP_LABEL,
   PEER_GROUP_HINT,
 } from "@/lib/osm/peerGroups";
 import { median } from "@/lib/math";
-import DataTable, { Column } from "@/components/DataTable";
+import DataTable, { type Column } from "@/components/DataTable";
 import { PageHeader } from "@/components/PageHeader";
 import { SectionHeader } from "@/components/SectionHeader";
 import { StatCard, RatingBadge } from "@/components/StatCard";
@@ -82,7 +82,7 @@ function GroupSwitch({
 }) {
   return (
     <>
-      <div className="app-filter" role="group" aria-label="Vergleichsgruppe">
+      <fieldset className="app-filter" aria-label="Vergleichsgruppe">
         <span className="app-filter__label">Vergleichsgruppe</span>
         {GROUP_FILTERS.map((option) => (
           <button
@@ -95,7 +95,7 @@ function GroupSwitch({
             {option.label}
           </button>
         ))}
-      </div>
+      </fieldset>
       <p className="app-muted app-footnote">
         {value === "alle"
           ? "Alle Regionen zusammen — Bewertungen bleiben aber innerhalb der jeweiligen Gruppe."

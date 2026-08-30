@@ -18,14 +18,14 @@
 // where coverage is thin (`lit`, survey dates) the share is taken over the
 // tagged subset and the coverage itself is reported in the completeness view.
 
-import { OsmBikeParking } from "@/models/osm-bike-parking";
-import { RegionInfo } from "@/models/region";
+import type { OsmBikeParking } from "@/models/osm-bike-parking";
+import type { RegionInfo } from "@/models/region";
 import { round, percent, median, average } from "../math";
 import { increment, topKeys } from "../collections";
 import { distanceM } from "../geoUtils";
 import { SECURE_TYPES } from "./labels";
-import { RegionLevel } from "./regions";
-import { PeerGroup, PEER_GROUPS, peerGroupOf } from "./peerGroups";
+import type { RegionLevel } from "./regions";
+import { type PeerGroup, PEER_GROUPS, peerGroupOf } from "./peerGroups";
 
 /**
  * The settlement type of a region, by name. The analyses below see only

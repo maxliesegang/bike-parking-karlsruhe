@@ -1,5 +1,5 @@
 import dynamic from "next/dynamic";
-import { OsmSnapshot } from "@/lib/osmHistoryMapper";
+import type { OsmSnapshot } from "@/lib/osmHistoryMapper";
 
 interface HistoryChartProps {
   history: OsmSnapshot[];

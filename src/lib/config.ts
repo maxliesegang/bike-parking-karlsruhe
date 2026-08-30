@@ -1,4 +1,4 @@
-import path from "path";
+import path from "node:path";
 import { MAP_DATA_URL } from "@/models/map-parking";
 import { COVERAGE_DATA_URL } from "@/models/coverage";
 import { REGION_SHAPES_URL } from "@/models/region-shape";

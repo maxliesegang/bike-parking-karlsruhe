@@ -1,4 +1,4 @@
-import { ReactNode } from "react";
+import type { ReactNode } from "react";
 
 // A section title plus optional description. The `id` links back to the
 // enclosing <section aria-labelledby=…>, so the heading and its region stay

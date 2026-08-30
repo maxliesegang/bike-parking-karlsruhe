@@ -10,7 +10,7 @@ import {
   popupHtml,
 } from "@/lib/map/maplibre";
 import { useMapLibre } from "@/lib/map/useMapLibre";
-import { TopFacility } from "@/lib/osm/analytics";
+import type { TopFacility } from "@/lib/osm/analytics";
 
 const SOURCE_ID = "facilities";
 const CIRCLE_LAYER_ID = "facility-circles";
@@ -69,7 +69,9 @@ export default function TopFacilitiesMapInner({
     }
 
     const bounds = new maplibregl.LngLatBounds();
-    facilities.forEach((f) => bounds.extend([f.lng, f.lat]));
+    facilities.forEach((f) => {
+      bounds.extend([f.lng, f.lat]);
+    });
     map.fitBounds(bounds, { padding: 40 });
   }, [map, facilities]);
 

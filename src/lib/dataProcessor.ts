@@ -1,6 +1,6 @@
-import { FeatureCollection, Feature, Point } from "geojson";
-import { Abstellanlage } from "@/models/abstellanlage";
-import { FeatureProperties } from "@/models/feature-properties";
+import type { FeatureCollection, Feature, Point } from "geojson";
+import type { Abstellanlage } from "@/models/abstellanlage";
+import type { FeatureProperties } from "@/models/feature-properties";
 
 const TRUE_VALUE = "T";
 

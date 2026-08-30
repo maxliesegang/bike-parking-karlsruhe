@@ -1,5 +1,5 @@
-import fs from "fs";
-import { OsmBikeParking } from "@/models/osm-bike-parking";
+import fs from "node:fs";
+import type { OsmBikeParking } from "@/models/osm-bike-parking";
 import { OSM_HISTORY_PATH } from "./config";
 
 export interface OsmSnapshot {
@@ -73,7 +73,7 @@ export class OsmHistoryManager {
         .map((key) => [key, this.history[key]]),
     ) as Record<string, OsmSnapshot>;
     this.history = sorted;
-    fs.writeFileSync(OSM_HISTORY_PATH, JSON.stringify(sorted, null, 2) + "\n");
+    fs.writeFileSync(OSM_HISTORY_PATH, `${JSON.stringify(sorted, null, 2)}\n`);
 
     return this.sortedSnapshots();
   }

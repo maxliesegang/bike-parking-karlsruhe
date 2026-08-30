@@ -1,4 +1,4 @@
-import { ReactNode } from "react";
+import type { ReactNode } from "react";
 
 // The compact page header shared by every route: an accent kicker, the page
 // title, and an optional lead paragraph. Centralising it keeps the hero rhythm

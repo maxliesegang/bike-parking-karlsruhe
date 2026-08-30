@@ -1,6 +1,6 @@
-import { RegionInfo } from "@/models/region";
+import type { RegionInfo } from "@/models/region";
 import { districtLookup } from "@/data/karlsruhe-districts";
-import { DistrictFeature } from "../osmDataFetcher";
+import type { DistrictFeature } from "../osmDataFetcher";
 import {
   boundsOf,
   boundsOverlap,

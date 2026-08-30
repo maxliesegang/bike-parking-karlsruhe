@@ -1,4 +1,4 @@
-import { GetStaticProps } from "next";
+import type { GetStaticProps } from "next";
 import Head from "next/head";
 import { getOsmData } from "@/lib/osmDataCache";
 import { writeCoverageData, writeMapData } from "@/lib/mapDataWriter";
@@ -6,15 +6,15 @@ import { buildCoverageGrid } from "@/lib/osm/coverage";
 import {
   generateOverviewStats,
   generateTopFacilities,
-  OverviewStats,
-  TopFacility,
+  type OverviewStats,
+  type TopFacility,
 } from "@/lib/osm/analytics";
 import { StatCard } from "@/components/StatCard";
 import { PageHeader } from "@/components/PageHeader";
 import { SectionHeader } from "@/components/SectionHeader";
 import ParkingMap from "@/components/ParkingMap";
 import TopFacilitiesMap from "@/components/TopFacilitiesMap";
-import DataTable, { Column } from "@/components/DataTable";
+import DataTable, { type Column } from "@/components/DataTable";
 
 interface HomeProps {
   stats: OverviewStats;

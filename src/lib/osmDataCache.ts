@@ -1,8 +1,8 @@
-import { FeatureCollection } from "geojson";
-import { OsmBikeParking } from "@/models/osm-bike-parking";
-import { RegionInfo } from "@/models/region";
+import type { FeatureCollection } from "geojson";
+import type { OsmBikeParking } from "@/models/osm-bike-parking";
+import type { RegionInfo } from "@/models/region";
 import {
-  DistrictFeature,
+  type DistrictFeature,
   loadOsmBikeParkingData,
   loadStadtteilBoundaries,
   loadStadtteilGeoJSON,
@@ -10,7 +10,7 @@ import {
 } from "./osmDataFetcher";
 import { parseOsmBikeParking } from "./osm/parse";
 import { buildRegionInfos } from "./osm/regions";
-import { OsmHistoryManager, OsmSnapshot } from "./osmHistoryMapper";
+import { OsmHistoryManager, type OsmSnapshot } from "./osmHistoryMapper";
 
 export interface OsmData {
   parkings: OsmBikeParking[];

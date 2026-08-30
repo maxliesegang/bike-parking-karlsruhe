@@ -569,10 +569,6 @@ a {
   background: var(--app-surface);
 }
 
-.app-table-frame .kern-table__row:hover .kern-table__cell {
-  background: var(--app-accent-soft);
-}
-
 /* KERN's row padding is sized for prose tables. These carry 8 columns of
    figures that are read by comparison, so the rows sit closer together and a
    region's neighbours stay on screen with it. */
@@ -581,16 +577,15 @@ a {
   padding-block: 0.4rem 0.35rem;
 }
 
+.app-table-frame .kern-table__row:hover .kern-table__cell {
+  background: var(--app-accent-soft);
+}
+
 .app-table-empty {
   color: var(--app-text-muted);
   font-size: 0.9rem;
   margin: 0;
   padding: 1rem 0.75rem;
-}
-
-.app-table-empty .app-sort-button {
-  color: var(--app-accent-strong);
-  text-decoration: underline;
 }
 
 .app-sort-button {
@@ -606,6 +601,11 @@ a {
   font-weight: 700;
   padding: 0;
   text-align: inherit;
+}
+
+.app-table-empty .app-sort-button {
+  color: var(--app-accent-strong);
+  text-decoration: underline;
 }
 
 .app-sort-button:hover {
@@ -669,6 +669,9 @@ a {
   align-items: center;
   gap: 0.5rem;
   margin: 0.75rem 0 0.25rem;
+  border: 0;
+  padding: 0;
+  min-inline-size: 0;
 }
 
 .app-filter__label {

@@ -19,10 +19,10 @@ import {
   stepExpression,
 } from "@/lib/map/scales";
 import { MapLegend } from "@/components/MapLegend";
-import { PeerGroup } from "@/lib/osm/peerGroups";
+import type { PeerGroup } from "@/lib/osm/peerGroups";
 import {
   REGION_SHAPES_URL,
-  RegionShapeProperties,
+  type RegionShapeProperties,
 } from "@/models/region-shape";
 
 const SOURCE_ID = "regions";

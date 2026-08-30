@@ -1,4 +1,4 @@
-import { OsmSnapshot } from "../osmHistoryMapper";
+import type { OsmSnapshot } from "../osmHistoryMapper";
 
 /**
  * One monthly measuring point, split into the two stacked series the charts
@@ -66,21 +66,20 @@ export function buildHistoryPoints(history: OsmSnapshot[]): HistoryPoint[] {
  * mid-history) but never invents growth.
  */
 export function buildHistoryYears(history: OsmSnapshot[]): HistoryYear[] {
-  const lastPerYear = new Map<string, OsmSnapshot>();
-  const firstPerYear = new Map<string, OsmSnapshot>();
+  const lastPerYear: Record<string, OsmSnapshot> = {};
+  const firstPerYear: Record<string, OsmSnapshot> = {};
   for (const s of history) {
     const year = s.date.slice(0, 4);
-    if (!firstPerYear.has(year)) firstPerYear.set(year, s);
-    lastPerYear.set(year, s);
+    firstPerYear[year] ??= s;
+    lastPerYear[year] = s;
   }
 
-  const years = [...lastPerYear.keys()].sort();
+  const years = Object.keys(lastPerYear).sort();
   const currentYear = history[history.length - 1]?.date.slice(0, 4);
 
   return years.map((year, i) => {
-    const end = lastPerYear.get(year)!;
-    const base =
-      i > 0 ? lastPerYear.get(years[i - 1])! : firstPerYear.get(year)!;
+    const end = lastPerYear[year];
+    const base = i > 0 ? lastPerYear[years[i - 1]] : firstPerYear[year];
     const capacityDelta = end.totalCapacity - base.totalCapacity;
     const deltaCity =
       end.cityCapacity == null || base.cityCapacity == null

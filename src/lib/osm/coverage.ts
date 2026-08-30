@@ -11,11 +11,15 @@
 // rack; and it measures straight-line distance, so the real walk is longer
 // wherever a rail line, a motorway or the Rhine sits in between.
 
-import { OsmBikeParking } from "@/models/osm-bike-parking";
-import { CoverageGrid, CoverageRun, DISTANCE_UNIT_M } from "@/models/coverage";
-import { DistrictFeature } from "../osmDataFetcher";
+import type { OsmBikeParking } from "@/models/osm-bike-parking";
 import {
-  Bounds,
+  type CoverageGrid,
+  type CoverageRun,
+  DISTANCE_UNIT_M,
+} from "@/models/coverage";
+import type { DistrictFeature } from "../osmDataFetcher";
+import {
+  type Bounds,
   boundsContain,
   boundsOf,
   distanceM,

@@ -1,4 +1,4 @@
-import { Rating } from "@/lib/osm/regionMetrics";
+import type { Rating } from "@/lib/osm/regionMetrics";
 
 export function StatCard({
   label,

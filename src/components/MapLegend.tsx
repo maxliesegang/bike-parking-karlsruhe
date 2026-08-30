@@ -1,4 +1,4 @@
-import { LegendStop } from "@/lib/map/scales";
+import type { LegendStop } from "@/lib/map/scales";
 
 /**
  * Swatch row under a map. Always rendered when a view encodes anything by

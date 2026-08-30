@@ -5,15 +5,15 @@ import { useMapLibre } from "@/lib/map/useMapLibre";
 import { useJson } from "@/lib/map/useJson";
 import {
   MAP_VIEWS,
-  MapView,
+  type MapView,
   VIEW_META,
   addCoverageLayers,
   addParkingLayers,
   setActiveView,
 } from "@/lib/map/parkingLayers";
 import { MapLegend } from "@/components/MapLegend";
-import { MapParking, MAP_DATA_URL } from "@/models/map-parking";
-import { CoverageGrid, COVERAGE_DATA_URL } from "@/models/coverage";
+import { type MapParking, MAP_DATA_URL } from "@/models/map-parking";
+import { type CoverageGrid, COVERAGE_DATA_URL } from "@/models/coverage";
 
 export default function ParkingMapInner() {
   const { basePath } = useRouter();
@@ -71,7 +71,7 @@ export default function ParkingMapInner() {
 
   return (
     <div className="app-map">
-      <div className="app-filter" role="group" aria-label="Kartenansicht">
+      <fieldset className="app-filter" aria-label="Kartenansicht">
         <span className="app-filter__label">Ansicht</span>
         {MAP_VIEWS.map((option) => (
           <button
@@ -87,7 +87,7 @@ export default function ParkingMapInner() {
             {VIEW_META[option].label}
           </button>
         ))}
-      </div>
+      </fieldset>
 
       <p className="app-muted app-footnote" aria-live="polite">
         {meta.hint}

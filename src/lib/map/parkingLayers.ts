@@ -15,16 +15,16 @@
 // toggling `visibility`. Re-adding layers on each switch would re-parse the
 // point set and drop the click handlers bound to them.
 
-import { type Map } from "maplibre-gl";
-import { MapParking } from "@/models/map-parking";
-import { CoverageGrid, DISTANCE_UNIT_M } from "@/models/coverage";
+import type { Map as MaplibreMap } from "maplibre-gl";
+import type { MapParking } from "@/models/map-parking";
+import { type CoverageGrid, DISTANCE_UNIT_M } from "@/models/coverage";
 import {
   DISTANCE_LABELS,
   DISTANCE_LEGEND,
   DISTANCE_RAMP,
   EQUIPMENT_LEGEND,
   EQUIPMENT_STEPS,
-  LegendStop,
+  type LegendStop,
   binExpression,
   distanceBin,
 } from "./scales";
@@ -117,7 +117,10 @@ function parkingPopup(p: MapParking): string {
  * every point at every zoom, since a clustered source only ever exposes the
  * points that happen not to be in a cluster.
  */
-export function addParkingLayers(map: Map, parkings: MapParking[]): void {
+export function addParkingLayers(
+  map: MaplibreMap,
+  parkings: MapParking[],
+): void {
   if (!ensurePointSource(map, CLUSTER_SOURCE, parkings, { cluster: true }))
     return;
   ensurePointSource(map, FLAT_SOURCE, parkings);
@@ -275,7 +278,7 @@ function coverageFeatures(
  * that produce it — without them the raster is an abstraction the reader has no
  * way to check.
  */
-export function addCoverageLayers(map: Map, grid: CoverageGrid): void {
+export function addCoverageLayers(map: MaplibreMap, grid: CoverageGrid): void {
   if (map.getSource(COVERAGE_SOURCE)) return;
 
   map.addSource(COVERAGE_SOURCE, {
@@ -324,7 +327,7 @@ export function addCoverageLayers(map: Map, grid: CoverageGrid): void {
 }
 
 /** Shows the layers of one view and hides all others. */
-export function setActiveView(map: Map, view: MapView): void {
+export function setActiveView(map: MaplibreMap, view: MapView): void {
   const active = new Set(LAYERS_BY_VIEW[view]);
   for (const layer of ALL_LAYERS) {
     if (!map.getLayer(layer)) continue;
