@@ -98,7 +98,10 @@ export default function Home({ stats, topFacilities }: HomeProps) {
               id="topFacilities"
               ariaLabel="Größte Anlagen"
             />
-            <aside className="app-panel" aria-label="Lage der größten Anlagen">
+            <aside
+              className="app-map-side"
+              aria-label="Lage der größten Anlagen"
+            >
               <p className="app-card-subtitle app-legend">
                 <span className="app-legend__dot" aria-hidden="true" />
                 Lage der größten Anlagen — die Nummern entsprechen der Tabelle.

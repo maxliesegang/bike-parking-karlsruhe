@@ -206,8 +206,15 @@ export function generateCoverageComparison(
   const osmTotal = parkings.length || 1;
   const cityTotal = abstellanlagen.length || 1;
 
-  const osmPct = (n: number) => `${percent(n, osmTotal)} %`;
-  const cityPct = (n: number) => `${percent(n, cityTotal)} %`;
+  // toLocaleString, not a bare template literal: percent() returns a JS number,
+  // so these rendered as „87.5 %“ and „0.6 %“ — English decimal points on a page
+  // where every other figure is German („19,6 %“). The mixed convention also
+  // broke DataTable's numeric sort, which parses cells against a German-figure
+  // pattern and fell back to comparing them as strings.
+  const pct = (n: number, total: number) =>
+    `${percent(n, total).toLocaleString("de-DE")} %`;
+  const osmPct = (n: number) => pct(n, osmTotal);
+  const cityPct = (n: number) => pct(n, cityTotal);
 
   return [
     {

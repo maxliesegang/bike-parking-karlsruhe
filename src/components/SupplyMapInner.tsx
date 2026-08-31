@@ -141,7 +141,7 @@ export default function SupplyMapInner({ group }: { group: PeerGroup | null }) {
   }
 
   return (
-    <div className="app-map">
+    <div className="app-map app-map--bounded">
       <div className="app-map-frame">
         <div ref={containerRef} className="app-map-canvas" />
       </div>

@@ -33,7 +33,9 @@ const RATING_STYLE: Record<Rating, { label: string; title: string }> = {
     title: "Deutlich über dem Vergleichswert der Gruppe",
   },
   medium: {
-    label: "Ø",
+    // A bare „Ø“ in a column of „über Ø“ / „unter Ø“ reads as a missing word
+    // rather than as the middle band. Spelled out, it needs no decoding.
+    label: "im Schnitt",
     title: "Etwa auf dem Vergleichswert der Gruppe",
   },
   poor: {

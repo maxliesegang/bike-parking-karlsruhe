@@ -61,7 +61,7 @@ export function ensurePointSource<T extends MapPoint>(
     type: "geojson",
     data,
     ...(options.cluster
-      ? { cluster: true, clusterMaxZoom: 13, clusterRadius: 40 }
+      ? { cluster: true, clusterMaxZoom: 11, clusterRadius: 40 }
       : {}),
   });
   return true;

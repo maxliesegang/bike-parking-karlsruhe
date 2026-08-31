@@ -1,9 +1,21 @@
-:root {
-  /* Make green the primary action color: KERN derives links, primary buttons,
-     focus and hover tints from --kern-color-action-default, so re-pointing it
-     at the brand green carries through the whole component set. */
-  --kern-color-action-default: var(--kern-color-green-700);
+/* Make green the primary action color: KERN derives links, primary buttons,
+   focus and hover tints from --kern-color-action-default, so re-pointing it at
+   the brand green carries through the whole component set.
 
+   It has to be re-declared on every scope KERN itself declares it on, not just
+   :root. KERN's theme block sits on `.kern-light` — which _document.tsx puts on
+   <body> — and a custom property set on body shadows the inherited :root value
+   for everything inside it. With the override on :root alone the app read as
+   two brands at once: green chrome, Dataport-blue links and buttons. */
+:root,
+.kern-light,
+.kern-dark,
+[data-kern-theme="light"],
+[data-kern-theme="dark"] {
+  --kern-color-action-default: var(--kern-color-green-700);
+}
+
+:root {
   --app-accent: var(--kern-color-green-700, #305f43);
   --app-accent-strong: var(--kern-color-green-800, #254d34);
   --app-accent-soft: var(--kern-color-green-050, #edf6ef);
@@ -73,6 +85,15 @@ a {
 
 .app-shell {
   min-height: 100vh;
+}
+
+/* KERN's container runs to 1600px / 96 % of the viewport. That is a page
+   width, not a reading width: on a wide screen a three-column table stretched
+   edge to edge and the eye lost the row between the label on the left and its
+   figure on the right. 82rem keeps the maps generous and the tables scannable.
+   Applied on .app-shell so the topbar, main and footer stay in one column. */
+.app-shell .kern-container {
+  max-width: 82rem;
 }
 
 /* Keyboard and screen-reader users reach the data without walking the nav on
@@ -240,9 +261,14 @@ a {
   color: var(--app-accent-strong);
 }
 
+/* Spacing carries the grouping: a section's own parts sit close together
+   (.app-section), and the gap *between* sections is roughly double that, so a
+   heading visibly belongs to the block under it rather than floating between
+   two. Before, both gaps were near enough equal and every page read as one
+   undifferentiated stack. */
 .app-page {
   display: grid;
-  gap: clamp(1.25rem, 2.5vw, 1.75rem);
+  gap: clamp(2rem, 3.5vw, 3rem);
 }
 
 .app-hero {
@@ -253,7 +279,7 @@ a {
 
 .app-section {
   display: grid;
-  gap: 0.6rem;
+  gap: 0.75rem;
 }
 
 .app-hero__content {
@@ -271,8 +297,11 @@ a {
 }
 
 /* Section headings are supporting labels here, not display type — keep them
-   close in weight to the body so the data stays the focus. */
-.app-section__header .kern-heading-x-large {
+   close in weight to the body so the data stays the focus. Scoped to the page,
+   not to .app-section__header: /about writes its h2s straight into .app-prose,
+   and with the cap on the wrapper alone they rendered *larger* than the capped
+   h1 above them — the type hierarchy read upside down. */
+.app-page .kern-heading-x-large {
   font-size: clamp(1.2rem, 2.4vw, 1.4rem);
   line-height: 1.2;
 }
@@ -355,10 +384,16 @@ a {
   gap: 0.1rem;
 }
 
+/* The figure is set in ink, not in the accent green. With every KPI green,
+   green stopped carrying meaning — and it has a job elsewhere: the rating
+   badges and the map scales use it to mean "good". Ink also wins contrast, and
+   tabular figures line up their digits across a row of cards. */
 .app-stat__value {
-  color: var(--app-accent-strong);
+  color: var(--kern-color-layout-text-default-contextual, #131525);
   font-size: clamp(1.4rem, 3vw, 1.85rem);
+  font-variant-numeric: tabular-nums;
   font-weight: 700;
+  letter-spacing: -0.01em;
   line-height: 1.05;
 }
 
@@ -366,33 +401,50 @@ a {
   font-weight: 600;
 }
 
+/* Only the two verdicts that say something are tinted. A column of 27 rows had
+   a filled chip on every one, so the eye had nothing to land on — and yellow on
+   the middle band read as a warning when it means "normal for this group".
+   Average is now an outline, unknown is plain muted text, and the fixed width
+   keeps the column from ragging. */
 .app-rating {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  min-width: 5.5rem;
+  border: 1px solid transparent;
   border-radius: var(--kern-metric-border-radius-default, 4px);
+  font-size: 0.85rem;
   font-weight: 700;
   min-height: 1.75rem;
   padding: 0.125rem 0.5rem;
+  white-space: nowrap;
 }
 
 .app-rating--good {
   background: var(--kern-color-green-050, #edf6ef);
+  border-color: color-mix(in oklch, var(--app-accent), transparent 65%);
   color: var(--kern-color-green-800, #254d34);
 }
 
 .app-rating--medium {
-  background: var(--kern-color-yellow-050, #fff7cf);
-  color: var(--kern-color-orange-800, #7c3b0d);
+  border-color: var(--kern-color-layout-border-variant-contextual, #c0c3d5);
+  color: var(--app-text-muted);
+  font-weight: 600;
 }
 
 .app-rating--poor {
   background: var(--kern-color-red-050, #fff0ef);
+  border-color: color-mix(
+    in oklch,
+    var(--kern-color-red-700, #a81c16),
+    transparent 65%
+  );
   color: var(--kern-color-red-800, #8c1712);
 }
 
 .app-rating--unrated {
-  background: var(--kern-color-grey-100, #e8e8e8);
-  color: var(--kern-color-grey-800, #3d3d3d);
+  color: var(--app-text-muted);
+  font-weight: 400;
 }
 
 .app-panel {
@@ -411,6 +463,17 @@ a {
   background: var(--app-surface);
 }
 
+/* Anchors the scroll-edge fades below. */
+.app-table-frame {
+  position: relative;
+}
+
+/* A four-row, three-column table does not need the full page width: stretched
+   to 82rem the label and its figure sat too far apart to read as one row. */
+.app-section--narrow .app-table-frame {
+  max-width: 60rem;
+}
+
 .app-map-frame .maplibregl-map {
   border-radius: var(--kern-metric-border-radius-default, 4px);
 }
@@ -422,9 +485,24 @@ a {
   height: clamp(20rem, 55vh, 32rem);
 }
 
-/* The map beside a table shares its row, so it takes the table's height cue. */
+/* The map beside a table shares its row and stretches to it. It used to sit at
+   a fixed height inside a panel inside a frame — three nested boxes, and the
+   short canvas left a slab of empty white under it whenever the table beside it
+   ran longer. Now the frame is the only box and it fills the row. */
+.app-map-side {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 0.5rem;
+  min-height: 100%;
+}
+
+.app-map-side .app-map-frame {
+  min-height: clamp(17rem, 40vh, 24rem);
+}
+
 .app-map-canvas--side {
-  height: clamp(17rem, 40vh, 24rem);
+  height: 100%;
+  min-height: clamp(17rem, 40vh, 24rem);
 }
 
 /* Matches the canvas heights below, so a loaded map does not shift the page. */
@@ -544,9 +622,14 @@ a {
 }
 
 /* Long tables get a filter: 34 regions is more than a reader scans, and it is
-   the fastest way to answer "how does my district do?". */
+   the fastest way to answer "how does my district do?".
+   `inline-size`, not a flex-basis: the toolbar turns into a column below 48rem,
+   and a basis of 16rem is along the main axis — so on a phone it set the
+   field's *height* to 256px and opened a blank shaft inside the table frame. */
 .app-table-filter {
-  flex: 0 1 16rem;
+  flex: 0 1 auto;
+  inline-size: 16rem;
+  max-inline-size: 100%;
 }
 
 .app-table-filter .kern-form-input__input {
@@ -560,6 +643,40 @@ a {
 .app-table-scroll--tall {
   max-height: min(75vh, 44rem);
   overflow-y: auto;
+}
+
+/* The box cut the last visible row clean in half against the frame border,
+   which reads as a rendering fault rather than as "there is more below". These
+   fade the clipped edge out instead, and DataTable sets data-overflow to
+   whichever edges actually have rows beyond them — so the hint disappears once
+   you reach the end. */
+.app-table-frame[data-overflow$="bottom"]::after,
+.app-table-frame[data-overflow^="top"]::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  height: 1.75rem;
+  pointer-events: none;
+}
+
+.app-table-frame[data-overflow$="bottom"]::after {
+  bottom: 0;
+  background: linear-gradient(
+    to top,
+    var(--app-surface),
+    color-mix(in oklch, var(--app-surface), transparent 100%)
+  );
+}
+
+.app-table-frame[data-overflow^="top"]::before {
+  top: 0;
+  background: linear-gradient(
+    to bottom,
+    var(--app-surface),
+    color-mix(in oklch, var(--app-surface), transparent 100%)
+  );
 }
 
 .app-table-scroll--tall .kern-table__header {
@@ -657,7 +774,7 @@ a {
 
 .app-view {
   display: grid;
-  gap: 1rem;
+  gap: 1.25rem;
 }
 
 /* Peer-group filter: the analysis tables are only comparable within a group,
@@ -727,6 +844,15 @@ a {
   gap: 0.5rem;
 }
 
+/* A choropleth is framed by fitBounds, so its canvas is filled by the shape's
+   *limiting* dimension. Karlsruhe is roughly as tall as it is wide, and across
+   the full page width that left the outline as a narrow strip in the middle of
+   a wide empty canvas. Capping the frame lets the shape fill it; the cap is
+   loose enough that the wider Umland bounds still have room. */
+.app-map--bounded .app-map-frame {
+  max-width: 44rem;
+}
+
 .app-map > .app-filter {
   margin: 0;
 }
@@ -784,17 +910,20 @@ a {
 }
 
 /* In-table micro-bars: a proportional fill behind a right-aligned figure, so
-   casual readers scan the shape while power users keep the exact number. */
+   casual readers scan the shape while power users keep the exact number.
+   The fill is a mix rather than the -soft token: -soft is a hair off white and
+   vanished outright on the striped rows, which left a column of bare numbers
+   and a stray 2px rule where a bar was supposed to be. The rule is gone with
+   it — at a fill of 0 it was the only thing drawn and read as an artefact. */
 .app-bar {
   display: block;
   border-radius: var(--kern-metric-border-radius-default, 4px);
   background: linear-gradient(
     to right,
-    var(--app-accent-soft) var(--app-bar-fill, 0%),
+    color-mix(in oklch, var(--app-accent), transparent 72%)
+      var(--app-bar-fill, 0%),
     transparent var(--app-bar-fill, 0%)
   );
-  box-shadow: inset 2px 0 0
-    color-mix(in oklch, var(--app-accent), transparent 35%);
   font-variant-numeric: tabular-nums;
   padding: 0.15rem 0.4rem;
 }

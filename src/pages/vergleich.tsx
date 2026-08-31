@@ -25,10 +25,13 @@ const comparisonColumns: Column<ComparisonEntry>[] = [
   { key: "city", label: "Stadt Karlsruhe", type: "number" },
 ];
 
+// The two source columns hold pre-formatted percentages („87,5 %“), so they are
+// `number`, not `text`: that right-aligns them under the counts in the table
+// above and sorts them as figures rather than as strings.
 const coverageColumns: Column<CoverageEntry>[] = [
   { key: "category", label: "Merkmal", type: "text" },
-  { key: "osm", label: "OpenStreetMap", type: "text" },
-  { key: "city", label: "Stadt Karlsruhe", type: "text" },
+  { key: "osm", label: "OpenStreetMap", type: "number" },
+  { key: "city", label: "Stadt Karlsruhe", type: "number" },
 ];
 
 export default function Vergleich({ comparison, coverage }: VergleichProps) {
@@ -37,7 +40,10 @@ export default function Vergleich({ comparison, coverage }: VergleichProps) {
   );
   const osmCount = total?.osm ?? 0;
   const cityCount = total?.city ?? 0;
-  const factor = cityCount > 0 ? `${round(osmCount / cityCount)}×` : "—";
+  const factor =
+    cityCount > 0
+      ? `${round(osmCount / cityCount).toLocaleString("de-DE")}×`
+      : "—";
 
   return (
     <>
@@ -73,7 +79,10 @@ export default function Vergleich({ comparison, coverage }: VergleichProps) {
           <StatCard label="Faktor" value={factor} sub="mehr Anlagen in OSM" />
         </section>
 
-        <section className="app-section" aria-labelledby="count-heading">
+        <section
+          className="app-section app-section--narrow"
+          aria-labelledby="count-heading"
+        >
           <SectionHeader
             id="count-heading"
             title="Erfasste Anlagen & Stellplätze"
@@ -89,7 +98,10 @@ export default function Vergleich({ comparison, coverage }: VergleichProps) {
           />
         </section>
 
-        <section className="app-section" aria-labelledby="coverage-heading">
+        <section
+          className="app-section app-section--narrow"
+          aria-labelledby="coverage-heading"
+        >
           <SectionHeader
             id="coverage-heading"
             title="Vollständigkeit der Angaben"

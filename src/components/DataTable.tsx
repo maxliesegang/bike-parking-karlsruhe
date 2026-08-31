@@ -1,5 +1,9 @@
 import {
+  useCallback,
+  useEffect,
   useId,
+  useLayoutEffect,
+  useRef,
   useState,
   useMemo,
   type ReactNode,
@@ -28,6 +32,46 @@ interface DataTableProps<T> {
 
 /** Rows above this get a filter field and a scroll box with a pinned header. */
 const LONG_TABLE_ROWS = 14;
+
+/** Which edges of a scroll box still have rows beyond them. */
+type Overflow = "none" | "top" | "bottom" | "top-bottom";
+
+/**
+ * Reports the scrolled-past edges of the table's scroll box, so the frame can
+ * fade whichever one is hiding rows.
+ *
+ * Without it the box cut the last visible row in half against the frame border
+ * and gave no sign that scrolling was possible at all — a reader who took the
+ * table at face value simply missed the rest of the Umland.
+ */
+function useOverflowEdges(active: boolean, deps: unknown[]) {
+  const ref = useRef<HTMLElement | null>(null);
+  const [edges, setEdges] = useState<Overflow>("none");
+
+  const measure = useCallback(() => {
+    const node = ref.current;
+    if (!node || !active) return setEdges("none");
+    // A sub-pixel scroll height is not a hidden row; 1px absorbs rounding.
+    const top = node.scrollTop > 1;
+    const bottom = node.scrollTop + node.clientHeight < node.scrollHeight - 1;
+    setEdges(
+      top && bottom ? "top-bottom" : top ? "top" : bottom ? "bottom" : "none",
+    );
+  }, [active]);
+
+  // Layout effect: the fade should be there on first paint, not one frame late.
+  useLayoutEffect(measure, [measure, ...deps]);
+
+  useEffect(() => {
+    const node = ref.current;
+    if (!node || !active) return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [active, measure]);
+
+  return { ref, edges, measure };
+}
 
 const DATE_DE = /^(\d{2})\.(\d{2})\.(\d{4})$/;
 // A German figure, optionally signed and with a unit: "1.234", "12 %", "820 m".
@@ -208,9 +252,14 @@ export default function DataTable<T extends object>({
   }, [columns, data]);
 
   const isLong = data.length > LONG_TABLE_ROWS;
+  const {
+    ref: scrollRef,
+    edges,
+    measure,
+  } = useOverflowEdges(isLong, [sortedData]);
 
   return (
-    <div className="app-table-frame">
+    <div className="app-table-frame" data-overflow={edges}>
       <div className="app-table-toolbar">
         {isLong ? (
           <div className="kern-form-input app-table-filter">
@@ -240,8 +289,10 @@ export default function DataTable<T extends object>({
         </span>
       </div>
       <section
+        ref={scrollRef}
         className={`kern-table-responsive app-table-scroll ${isLong ? "app-table-scroll--tall" : ""}`}
         aria-label={ariaLabel}
+        onScroll={isLong ? measure : undefined}
       >
         <table
           id={id}
