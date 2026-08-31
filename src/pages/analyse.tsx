@@ -98,7 +98,7 @@ function GroupSwitch({
       </fieldset>
       <p className="app-muted app-footnote">
         {value === "alle"
-          ? "Alle Regionen zusammen — Bewertungen bleiben aber innerhalb der jeweiligen Gruppe."
+          ? "Alle Regionen zusammen. Bewertet wird weiterhin innerhalb der Gruppe."
           : PEER_GROUP_HINT[value]}
       </p>
     </>
@@ -189,9 +189,8 @@ function SupplyView({
         />
       </div>
       <SectionHeader id="versorgungskarte" title="Wo die Lücken liegen">
-        Dieselben Zahlen wie in der Tabelle, nur räumlich: Die Färbung ist
-        absolut, ein Stadtteil behält seine Farbe also beim Wechsel der
-        Vergleichsgruppe. Klick für die Werte einer Region.
+        Die Zahlen der Tabelle als Karte. Die Färbung ist absolut, eine Region
+        behält ihre Farbe beim Wechsel der Gruppe. Klick für die Werte.
       </SectionHeader>
       <SupplyMap group={filter === "alle" ? null : filter} />
       <DataTable
@@ -201,30 +200,31 @@ function SupplyView({
         ariaLabel="Versorgungsgrad"
       />
       <p className="app-muted app-footnote">
-        {SPARSE_MARK.trim()} Sehr wenige Anlagen oder viele fehlende Angaben —
-        die Zahlen zeigen hier eher, wie gut kartiert wurde. Mehr im Tab
-        „Datenqualität“.
+        {SPARSE_MARK.trim()} Wenige Anlagen oder viele fehlende Angaben. Die
+        Zahlen sagen hier mehr über die Kartierung als über die Versorgung, mehr
+        dazu im Tab „Datenqualität“.
       </p>
       <MethodNote title="Wie die Versorgung gerechnet wird">
         <p>
           <strong>Alltag pro 1.000 EW</strong> zählt nur Anlagen in Wohnnähe.
-          Große Anlagen am Bahnhof — Bike-and-Ride oder ab {HUB_MIN_CAPACITY}{" "}
-          Plätzen — sind für Pendler da und stehen separat in{" "}
-          <strong>davon Hubs</strong>; sonst stünde jeder Bezirk mit Bahnhof
+          Große Anlagen am Bahnhof (Bike-and-Ride oder ab {HUB_MIN_CAPACITY}{" "}
+          Plätzen) sind für Pendler da und stehen separat in{" "}
+          <strong>davon Hubs</strong>. Sonst stünde jeder Bezirk mit Bahnhof
           blendend da.
         </p>
         <p>
-          Die <strong>Bewertung</strong> misst am Mittelwert der Gruppe:{" "}
+          Die <strong>Bewertung</strong> misst am Median der Gruppe:{" "}
           {groupMedian.toLocaleString("de-DE")} pro 1.000 EW.{" "}
           {baseline > groupMedian && (
             <>
-              Das ist zu wenig als Maßstab — wo fast nichts steht, ist „über dem
+              Als Maßstab ist das zu wenig: Wo fast nichts steht, ist „über dem
               Schnitt“ keine gute Versorgung. Hier messen wir deshalb an{" "}
               {baseline.toLocaleString("de-DE")}.{" "}
             </>
           )}
-          <strong>Nächste Anlage</strong> ist die Distanz zur nächstgelegenen —
-          ehrlicher als „pro km²“, das Wald und Felder verzerren.
+          <strong>Nächste Anlage</strong> ist der Abstand zur nächstgelegenen.
+          Ein Wert „pro km²“ wäre hier irreführend, weil Wald und Felder
+          mitzählen.
         </p>
       </MethodNote>
     </div>
@@ -302,13 +302,13 @@ function QualityView({
         <StatCard
           label="Beleuchtung erfasst"
           value={`${litCoverage} %`}
-          sub="nur dafür ist der Anteil berechnet"
+          sub="nur dafür ist der Anteil gerechnet"
         />
       </div>
       <MethodNote title="Was die vier Anteile bedeuten">
         <p>
-          Vier Anteile statt einer Note. <strong>Abschließbar</strong> heißt:
-          Box, Schuppen, Gebäude oder Doppelstockparker — in dieser Gruppe{" "}
+          <strong>Abschließbar</strong> heißt Box, Schuppen, Gebäude oder
+          Doppelstockparker, in dieser Gruppe{" "}
           {secureTotal.toLocaleString("de-DE")} Anlagen.{" "}
           <strong>Beleuchtet</strong> zählt nur Anlagen mit entsprechendem
           Eintrag, im Schnitt {litCoverage} %.
@@ -322,8 +322,7 @@ function QualityView({
       />
       <h3 className="app-subheading">Bauarten im Bestand</h3>
       <p className="app-muted">
-        Viele kleine Ständer oder wenige große Anlagen? Gilt immer für alle
-        Regionen.
+        Welche Bauarten wie oft vorkommen, immer über alle Regionen gerechnet.
       </p>
       <DataTable
         data={types}
@@ -399,9 +398,9 @@ function BikeRideView({
       </div>
       <MethodNote title="Warum pro Region und nicht pro Bahnhof">
         <p>
-          Radparken an Bahnhöfen und Haltestellen — im Tab „Versorgung“ nicht
+          Radparken an Bahnhöfen und Haltestellen, im Tab „Versorgung“ nicht
           enthalten. Gezählt wird pro Region, weil die Anlagen in OpenStreetMap
-          fast nie einen Namen haben; die Summe einer Region ist meist genau die
+          fast nie einen Namen haben. Die Summe einer Region ist meist genau die
           Station dort.
         </p>
       </MethodNote>
@@ -487,7 +486,7 @@ function CompletenessView({
         <StatCard
           label="vor Ort geprüft"
           value={`${summary.checkedPercent} %`}
-          sub="jemals vor Ort nachgesehen"
+          sub="mindestens einmal nachgesehen"
         />
         <StatCard
           label="dünn kartierte Regionen"
@@ -496,7 +495,7 @@ function CompletenessView({
         />
       </div>
       <p className="app-muted">
-        Sortiert von wenig zu viel — ganz oben bringt Mitmachen am meisten.
+        Sortiert von wenig zu viel: Oben lohnt sich Mitmachen am meisten.
       </p>
       <MethodNote title="Warum fehlende Angaben die Zahlen verschieben">
         <p>
@@ -568,15 +567,15 @@ export default function Analyse({
         <title>Analyse — Fahrradparken Karlsruhe</title>
         <meta
           name="description"
-          content="Versorgung, Qualität, Bike-and-Ride und Datenqualität der Fahrrad-Abstellanlagen nach Region — nach Siedlungstyp gruppiert, von der dichten Stadt bis zum Dorf."
+          content="Versorgung, Qualität, Bike-and-Ride und Datenqualität der Fahrrad-Abstellanlagen nach Region, getrennt für Karlsruher Stadtteile und Umland-Gemeinden."
         />
       </Head>
 
       <div className="app-page">
         <PageHeader eyebrow="Regionen im Vergleich" title="Analyse nach Region">
-          Ein Stadtteil und eine Umland-Gemeinde lassen sich nicht direkt
-          vergleichen. Beide Gruppen werten wir deshalb getrennt aus, und Plätze
-          am Bahnhof zählen extra — nicht zur Versorgung der Nachbarschaft.
+          Stadtteile und Umland-Gemeinden werten wir getrennt aus, weil sich
+          beide nicht direkt vergleichen lassen. Plätze am Bahnhof zählen extra,
+          nicht zur Versorgung der Nachbarschaft.
         </PageHeader>
 
         <section className="app-section">

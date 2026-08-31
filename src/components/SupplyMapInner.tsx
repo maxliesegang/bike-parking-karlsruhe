@@ -52,7 +52,7 @@ function regionPopup(r: RegionShapeProperties): string {
         `typischer Abstand zur nächsten Anlage: ${r.nearestMedianM} m`,
       ),
     r.sparselyMapped &&
-      "<em>dünn kartiert — die Zahl sagt hier mehr über die Kartierung als über die Versorgung</em>",
+      "<em>dünn kartiert: sagt mehr über die Kartierung als über die Versorgung</em>",
   ]);
 }
 

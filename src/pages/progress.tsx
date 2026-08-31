@@ -90,15 +90,14 @@ export default function Progress({
 
       <div className="app-page">
         <PageHeader eyebrow="Zeitreihe" title="Entwicklung über Zeit">
-          Monatliche Messpunkte zeigen, wie das erfasste Fahrrad-Parkangebot in
-          Karlsruhe und im Umland wächst.
+          Wie das erfasste Fahrrad-Parkangebot in Karlsruhe und im Umland
+          wächst, Monat für Monat.
           {summary && (
             <>
               {" "}
-              Seit {monthYear(summary.firstDate)} hat sich die erfasste
-              Kapazität auf das{" "}
-              <strong>{decimal(summary.growthFactor)}-fache</strong> erhöht —
-              Stand {monthYear(summary.latestDate)}.
+              Seit {monthYear(summary.firstDate)} hat sich die Kapazität auf das{" "}
+              <strong>{decimal(summary.growthFactor)}-fache</strong> erhöht
+              (Stand {monthYear(summary.latestDate)}).
             </>
           )}
         </PageHeader>
@@ -120,7 +119,7 @@ export default function Progress({
             <StatCard
               label="Ø Zuwachs pro Monat"
               value={signed(Math.round(summary.capacityPerMonth12m))}
-              sub="Mittel der letzten 12 Monate"
+              sub="Schnitt der letzten 12 Monate"
             />
             <StatCard
               label="Ø Plätze pro Anlage"
@@ -150,8 +149,7 @@ export default function Progress({
         {yearRows.length > 0 && (
           <section className="app-section" aria-labelledby="years-heading">
             <SectionHeader id="years-heading" title="Jahresbilanz">
-              Stand am Jahresende und der Zuwachs innerhalb des Jahres —
-              sortierbar, neueste Jahre zuerst.
+              Stand am Jahresende und Zuwachs im Jahr, neueste zuerst.
             </SectionHeader>
             <DataTable
               data={yearRows}
@@ -167,8 +165,8 @@ export default function Progress({
             Die Messpunkte bis Juni 2026 stammen aus der OSM-Vollhistorie
             (ohsome-API), danach schreibt jeder monatliche Datenabgleich einen
             neuen Punkt. Gezählt wird nur öffentlich zugängliches Fahrradparken.
-            Zuwachs heißt &bdquo;neu in OpenStreetMap erfasst&ldquo; — eine neue
-            Anlage oder eine bisher fehlende Kartierung.
+            Zuwachs heißt &bdquo;neu in OpenStreetMap erfasst&ldquo;: eine neue
+            Anlage oder eine, die bisher gefehlt hat.
           </p>
         </MethodNote>
       </div>

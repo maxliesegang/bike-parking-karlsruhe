@@ -16,8 +16,7 @@ export default function About() {
 
       <div className="app-page">
         <PageHeader eyebrow="Quellen und Methodik" title="Über die Daten">
-          Das Dashboard kombiniert Community-Daten mit städtischen offenen Daten
-          und macht die jeweiligen Stärken und Lücken sichtbar.
+          Woher die Zahlen kommen und wie sie gerechnet werden.
         </PageHeader>
 
         <div className="app-copy">
@@ -30,15 +29,14 @@ export default function About() {
               <Link className="kern-link" href="https://www.openstreetmap.org">
                 OpenStreetMap
               </Link>{" "}
-              Fahrrad-Abstellanlagen (amenity=bicycle_parking). Die Daten werden
-              regelmäßig über die Overpass API bezogen und decken Karlsruhe
-              sowie die Gemeinden im Umland ab.
+              Fahrrad-Abstellanlagen (amenity=bicycle_parking), monatlich über
+              die Overpass API geholt. Abgedeckt sind Karlsruhe und die
+              Gemeinden im Umland.
             </p>
             <p>
               <strong>Privates Parken</strong> (Zugang <em>private</em>,{" "}
-              <em>no</em> oder <em>restricted</em>) wird ausgeschlossen, da es
-              nicht öffentlich nutzbar ist. Kundenparkplätze (z.&nbsp;B. an
-              Supermärkten) bleiben enthalten.
+              <em>no</em> oder <em>restricted</em>) bleibt außen vor.
+              Kundenparkplätze, etwa an Supermärkten, sind enthalten.
             </p>
             <p>
               © OpenStreetMap-Mitwirkende. Veröffentlicht unter der{" "}
@@ -57,7 +55,7 @@ export default function About() {
               Stadt Karlsruhe (Offene Daten)
             </h2>
             <p>
-              Zusätzlich werden Daten aus dem Datensatz{" "}
+              Als Gegenprobe dient der Datensatz{" "}
               <Link
                 className="kern-link"
                 href="https://transparenz.karlsruhe.de/dataset/fahrrad-abstellanlagen"
@@ -70,8 +68,8 @@ export default function About() {
                 href="https://transparenz.karlsruhe.de/organization/47f81b28-f494-4bca-a36c-b636924ad0c3"
               >
                 Stadt Karlsruhe
-              </Link>{" "}
-              angezeigt. Veröffentlicht unter der Lizenz{" "}
+              </Link>
+              . Veröffentlicht unter der Lizenz{" "}
               <Link
                 className="kern-link"
                 href="http://creativecommons.org/licenses/by/4.0/"
@@ -87,17 +85,17 @@ export default function About() {
               Methodik
             </h2>
             <p>
-              Jede Anlage wird per Punkt-in-Polygon-Zuordnung einer Region
-              zugewiesen — innerhalb Karlsruhes den Stadtbezirken (admin_level
-              10) bzw. Stadtteilen (admin_level 9), im Umland den Gemeinden
-              (admin_level 8). Diese Ebenen überschneiden sich nicht.
+              Jede Anlage gehört zu genau einer Region: in Karlsruhe zu einem
+              Stadtteil (admin_level 10) oder Stadtbezirk (admin_level 9), im
+              Umland zu einer Gemeinde (admin_level 8). Diese Ebenen
+              überschneiden sich nicht.
             </p>
             <p>
-              Für den Vergleich bilden die Regionen zwei Gruppen — die{" "}
-              <strong>Karlsruher Stadtteile</strong> und die{" "}
+              Die Regionen bilden zwei Gruppen:{" "}
+              <strong>Karlsruher Stadtteile</strong> und{" "}
               <strong>Umland-Gemeinden</strong>. Bewertet und sortiert wird nur
-              innerhalb einer Gruppe, denn zwischen den beiden sagt ein direkter
-              Vergleich wenig aus.
+              innerhalb einer Gruppe. Ein direkter Vergleich zwischen beiden
+              sagt wenig aus.
             </p>
             <p>
               Einwohnerzahlen und Flächen der Karlsruher Stadtteile stammen aus
@@ -106,10 +104,9 @@ export default function About() {
                 Wikidata
               </Link>{" "}
               aus der amtlichen Statistik; deren Fläche wird aus der Geometrie
-              berechnet. Verkehrsknoten wie der Hauptbahnhof bündeln viele
-              Stellplätze und heben die Pro-Kopf-Versorgung einer Region stark
-              an — auf der Analyse-Seite werden sie deshalb getrennt
-              ausgewiesen.
+              berechnet. Verkehrsknoten wie der Hauptbahnhof heben die
+              Pro-Kopf-Versorgung einer Region stark an und werden auf der
+              Analyse-Seite deshalb getrennt ausgewiesen.
             </p>
           </section>
 
@@ -118,7 +115,7 @@ export default function About() {
               Weitere Karte
             </h2>
             <p>
-              Eine offizielle interaktive Karte bietet das Mobilitätsportal der
+              Eine offizielle interaktive Karte gibt es im Mobilitätsportal der
               TechnologieRegion Karlsruhe.
             </p>
             <p>

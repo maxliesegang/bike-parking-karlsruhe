@@ -60,9 +60,8 @@ export default function Vergleich({ comparison, coverage }: VergleichProps) {
           eyebrow="Datenquellen-Vergleich"
           title="OpenStreetMap vs. Stadt Karlsruhe"
         >
-          Die Auswertung nutzt OpenStreetMap als vollständigere, laufend
-          aktualisierte Quelle. Der Open-Data-Datensatz der Stadt Karlsruhe
-          dient als Gegenprobe.
+          OpenStreetMap ist die Hauptquelle dieser Auswertung. Der
+          Open-Data-Datensatz der Stadt Karlsruhe dient als Gegenprobe.
         </PageHeader>
 
         <section className="app-grid app-grid--stats" aria-label="Kennzahlen">
@@ -87,8 +86,8 @@ export default function Vergleich({ comparison, coverage }: VergleichProps) {
             id="count-heading"
             title="Erfasste Anlagen & Stellplätze"
           >
-            Anlagen und Stellplätze im Vergleich — gesamt und auf das
-            Stadtgebiet Karlsruhe begrenzt.
+            Anlagen und Stellplätze im Vergleich, gesamt und nur für das
+            Stadtgebiet Karlsruhe.
           </SectionHeader>
           <DataTable
             data={comparison}
@@ -106,9 +105,9 @@ export default function Vergleich({ comparison, coverage }: VergleichProps) {
             id="coverage-heading"
             title="Vollständigkeit der Angaben"
           >
-            Anteil der Einträge je Quelle, die das Merkmal angeben. Merkmale wie
-            Bike+Ride und Lastenrad-Eignung gibt es nur im Schema der Stadt
-            Karlsruhe (für OpenStreetMap „—“).
+            Anteil der Einträge je Quelle, die das Merkmal angeben. Bike+Ride
+            und Lastenrad-Eignung kennt nur das Schema der Stadt Karlsruhe, für
+            OpenStreetMap steht dort „—“.
           </SectionHeader>
           <DataTable
             data={coverage}
@@ -117,9 +116,8 @@ export default function Vergleich({ comparison, coverage }: VergleichProps) {
             ariaLabel="Vollständigkeit der Angaben"
           />
           <p className="app-footnote">
-            Die OpenStreetMap-Daten auf dieser Seite werden automatisch
-            aktualisiert, während der städtische Datensatz eine statische
-            Momentaufnahme ist.
+            Die OpenStreetMap-Daten werden monatlich aktualisiert, der
+            städtische Datensatz ist eine Momentaufnahme.
           </p>
         </section>
       </div>

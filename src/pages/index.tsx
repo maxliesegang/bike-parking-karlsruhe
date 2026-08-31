@@ -41,7 +41,7 @@ export default function Home({ stats, topFacilities }: HomeProps) {
         <title>Fahrradparken Karlsruhe</title>
         <meta
           name="description"
-          content="Fahrrad-Abstellanlagen in Karlsruhe und Umgebung — Verteilung, Versorgung und Entwicklung auf Basis von OpenStreetMap."
+          content="Fahrrad-Abstellanlagen in Karlsruhe und Umgebung, ausgewertet aus OpenStreetMap."
         />
         <link rel="icon" href="/favicon.ico" />
       </Head>
@@ -51,9 +51,8 @@ export default function Home({ stats, topFacilities }: HomeProps) {
           eyebrow="Karlsruhe und Umland"
           title="Fahrradparken in Karlsruhe"
         >
-          Verteilung, Versorgung und Qualität der öffentlichen
-          Fahrrad-Abstellplätze in Karlsruhe und Umgebung — auf Basis von
-          OpenStreetMap.
+          Öffentliche Fahrrad-Abstellplätze in Karlsruhe und im Umland,
+          ausgewertet aus OpenStreetMap.
         </PageHeader>
 
         <section className="app-grid app-grid--stats" aria-label="Kennzahlen">
@@ -73,7 +72,7 @@ export default function Home({ stats, topFacilities }: HomeProps) {
           <StatCard
             label="Überdacht"
             value={`${stats.coveredPercent.toLocaleString("de-DE")} %`}
-            sub="der Anlagen stehen im Trockenen"
+            sub="der erfassten Anlagen"
           />
           <StatCard
             label="Ø Stellplätze pro Anlage"
@@ -84,17 +83,15 @@ export default function Home({ stats, topFacilities }: HomeProps) {
 
         <section className="app-section" aria-labelledby="map-heading">
           <SectionHeader id="map-heading" title="Karte">
-            Drei Blicke auf dieselben Daten: wo die Anlagen stehen, wo es keine
-            gibt — und was sie taugen.
+            Wo Anlagen stehen, wo keine sind und wie sie ausgestattet sind.
           </SectionHeader>
           <ParkingMap />
         </section>
 
         <section className="app-section" aria-labelledby="top-heading">
           <SectionHeader id="top-heading" title="Größte Anlagen">
-            Verkehrsknoten wie der Hauptbahnhof bündeln viele Stellplätze — in
-            der Analyse zählen sie deshalb getrennt. Die Nummern verbinden
-            Tabelle und Karte.
+            Verkehrsknoten wie der Hauptbahnhof bündeln viele Stellplätze. In
+            der Analyse zählen sie deshalb getrennt.
           </SectionHeader>
           <div className="app-grid app-grid--two">
             <DataTable
@@ -115,8 +112,8 @@ export default function Home({ stats, topFacilities }: HomeProps) {
             >
               <p className="app-card-subtitle app-legend">
                 <span className="app-legend__dot" aria-hidden="true" />
-                Lage der größten Anlagen — die Nummern entsprechen der Tabelle.
-                Ein Klick auf eine Zeile zoomt hierher.
+                Die Nummern entsprechen der Tabelle. Ein Klick auf eine Zeile
+                zoomt hierher.
               </p>
               <div className="app-map-frame">
                 <TopFacilitiesMap

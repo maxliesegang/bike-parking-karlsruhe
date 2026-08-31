@@ -261,7 +261,7 @@ export default function HistoryChartInner({ history }: HistoryChartProps) {
     <div className="app-chart-stack">
       <ChartFrame
         title="Stellplätze im Zeitverlauf"
-        subtitle="Gestapelt — die Höhe der Fläche entspricht der Gesamtkapazität."
+        subtitle="Gestapelt; die Höhe der Fläche ist die Gesamtkapazität."
       >
         <StackedAreaChart
           points={points}
@@ -289,7 +289,7 @@ export default function HistoryChartInner({ history }: HistoryChartProps) {
           subtitle="Veränderung gegenüber dem Stand am Jahresende davor."
           footnote={
             partialYear
-              ? `${partialYear} ist ein laufendes Jahr und daher noch nicht vollständig.`
+              ? `${partialYear} läuft noch und ist daher unvollständig.`
               : undefined
           }
         >

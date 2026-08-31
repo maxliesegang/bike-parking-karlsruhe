@@ -59,13 +59,13 @@ export const VIEW_META: Record<MapView, ViewMeta> = {
   },
   erreichbarkeit: {
     label: "Erreichbarkeit",
-    hint: "Umgekehrte Frage: Wie weit ist es von hier zum nächsten Abstellplatz? Luftlinie, im 50-Meter-Raster — Wald und Feld sind mitgerastert, dort fehlt nichts.",
+    hint: "Wie weit ist es von hier zum nächsten Abstellplatz? Luftlinie, im 50-Meter-Raster. Wald und Feld sind mitgerastert, dort fehlt nichts.",
     legend: DISTANCE_LEGEND,
     legendCaption: "Entfernung zur nächsten Anlage",
   },
   ausstattung: {
     label: "Ausstattung",
-    hint: "Wo steht das Rad trocken, wo lässt es sich einschließen? Abschließbar zählt Boxen, Schuppen, Gebäude und Doppelstockparker. Die Punktgröße zeigt die Stellplätze — fehlt die Angabe, bleibt der Punkt klein.",
+    hint: "Überdacht oder abschließbar? Abschließbar sind Boxen, Schuppen, Gebäude und Doppelstockparker. Die Punktgröße zeigt die Stellplätze; fehlt die Angabe, bleibt der Punkt klein.",
     legend: EQUIPMENT_LEGEND,
     legendCaption: "Ausstattung",
   },
