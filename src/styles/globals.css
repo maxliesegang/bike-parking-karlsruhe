@@ -1015,3 +1015,20 @@ a {
     flex-direction: column;
   }
 }
+
+/* Rows that drive the map next to them. The pointer and the hover tint are the
+   only signal that the table is more than a list, so they stay on all rows,
+   while the picked row keeps the accent bar after the pointer leaves. */
+.app-table-frame .kern-table__row.app-table-row--selectable {
+  cursor: pointer;
+}
+
+.app-table-frame .kern-table__row.app-table-row--selected .kern-table__cell {
+  background: var(--app-accent-soft);
+  box-shadow: inset 3px 0 0 0 var(--app-accent-strong);
+}
+
+.app-table-frame .kern-table__row.app-table-row--selectable:focus-visible {
+  outline: 2px solid var(--app-accent-strong);
+  outline-offset: -2px;
+}

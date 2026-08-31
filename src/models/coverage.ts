@@ -2,9 +2,9 @@
 // map fetches. Node-free, like map-parking.ts, so client code can import it.
 export const COVERAGE_DATA_URL = "/data/coverage.json";
 
-/** Distances are stored in units of 10 m — the raster's own cell is 100 m, so
- *  a finer figure would be false precision, and the shorter numbers are a fifth
- *  of the file. Multiply by `DISTANCE_UNIT_M` to get metres. */
+/** Distances are stored in units of 10 m — a fifth of the raster's own cell,
+ *  so a finer figure would be false precision, and the shorter numbers are a
+ *  fifth of the file. Multiply by `DISTANCE_UNIT_M` to get metres. */
 export const DISTANCE_UNIT_M = 10;
 
 /**

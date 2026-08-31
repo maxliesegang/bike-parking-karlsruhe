@@ -17,8 +17,10 @@ const Inner = dynamic(() => import("./TopFacilitiesMapInner"), {
 
 export default function TopFacilitiesMap({
   facilities,
+  selected,
 }: {
   facilities: TopFacility[];
+  selected?: TopFacility | null;
 }) {
-  return <Inner facilities={facilities} />;
+  return <Inner facilities={facilities} selected={selected} />;
 }

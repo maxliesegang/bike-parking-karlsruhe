@@ -55,21 +55,29 @@ export const SUPPLY_NO_DATA_STOP: LegendStop = {
 };
 
 /**
- * Metres to the nearest facility. Round, walkable thresholds that also happen
- * to split the raster into five bins of workable size — 10 / 12 / 25 / 37 /
- * 16 % of cells — so no single shade swallows the map.
+ * Metres to the nearest facility. Round, walkable thresholds that split the
+ * raster into seven bins of workable size — 1 / 2 / 6 / 11 / 21 / 32 / 28 %
+ * of cells — so no single shade swallows the map. The 50 m raster earns the
+ * 50 m and 100 m steps at the near end: a cell under 50 m from a rack has one
+ * in its own or the neighbouring cell, and "50–100 m" is the step beyond. The
+ * far end keeps the 2 km break because the forest tail is a third of the area
+ * and would otherwise swallow the map.
  */
-export const DISTANCE_BREAKS = [250, 500, 1000, 2000] as const;
+export const DISTANCE_BREAKS = [50, 100, 250, 500, 1000, 2000] as const;
 export const DISTANCE_RAMP = [
+  "#fdf1d9",
   "#fbe6c3",
-  "#f4c785",
-  "#e59f4c",
-  "#c26a1a",
+  "#f6cf96",
+  "#efb165",
+  "#e29038",
+  "#b9671c",
   "#7a3a0b",
 ] as const;
 
 export const DISTANCE_LABELS = [
-  "unter 250 m",
+  "unter 50 m",
+  "50–100 m",
+  "100–250 m",
   "250–500 m",
   "500 m–1 km",
   "1–2 km",

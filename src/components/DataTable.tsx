@@ -8,6 +8,7 @@ import {
   useMemo,
   type ReactNode,
   type CSSProperties,
+  type KeyboardEvent,
 } from "react";
 
 type ColumnType = "text" | "number" | "date" | "boolean" | "link" | "bar";
@@ -28,6 +29,10 @@ interface DataTableProps<T> {
   columns: Column<T>[];
   id: string;
   ariaLabel: string;
+  /** Makes rows selectable; called with the row the reader picked. */
+  onRowSelect?: (row: T) => void;
+  /** Which row is currently picked, so it can be marked in the table. */
+  isRowSelected?: (row: T) => boolean;
 }
 
 /** Rows above this get a filter field and a scroll box with a pinned header. */
@@ -173,6 +178,8 @@ export default function DataTable<T extends object>({
   columns,
   id,
   ariaLabel,
+  onRowSelect,
+  isRowSelected,
 }: DataTableProps<T>) {
   const [orderBy, setOrderBy] = useState("");
   const [order, setOrder] = useState<"asc" | "desc">("asc");
@@ -335,23 +342,47 @@ export default function DataTable<T extends object>({
             </tr>
           </thead>
           <tbody className="kern-table__body">
-            {sortedData.map((item, index) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: generic rows carry no stable id
-              <tr className="kern-table__row" key={index}>
-                {columns.map((col) => (
-                  <td
-                    className={`kern-table__cell ${isNumeric(col.type) ? "kern-table__cell--numeric" : ""}`}
-                    key={col.key}
-                  >
-                    {renderCellContent(
-                      item[col.key],
-                      col.type,
-                      barMax[col.key],
-                    )}
-                  </td>
-                ))}
-              </tr>
-            ))}
+            {sortedData.map((item, index) => {
+              const selected = isRowSelected?.(item) ?? false;
+              return (
+                <tr
+                  className={`kern-table__row ${onRowSelect ? "app-table-row--selectable" : ""} ${selected ? "app-table-row--selected" : ""}`}
+                  // biome-ignore lint/suspicious/noArrayIndexKey: generic rows carry no stable id
+                  key={index}
+                  // A row is only interactive where the page wired up a
+                  // handler; otherwise it stays a plain table row for keyboard
+                  // and screen-reader users.
+                  {...(onRowSelect
+                    ? {
+                        tabIndex: 0,
+                        "aria-selected": selected,
+                        onClick: () => onRowSelect(item),
+                        onKeyDown: (
+                          event: KeyboardEvent<HTMLTableRowElement>,
+                        ) => {
+                          if (event.key !== "Enter" && event.key !== " ")
+                            return;
+                          event.preventDefault();
+                          onRowSelect(item);
+                        },
+                      }
+                    : {})}
+                >
+                  {columns.map((col) => (
+                    <td
+                      className={`kern-table__cell ${isNumeric(col.type) ? "kern-table__cell--numeric" : ""}`}
+                      key={col.key}
+                    >
+                      {renderCellContent(
+                        item[col.key],
+                        col.type,
+                        barMax[col.key],
+                      )}
+                    </td>
+                  ))}
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </section>

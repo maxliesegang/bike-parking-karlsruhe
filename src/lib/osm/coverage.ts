@@ -1,4 +1,4 @@
-// Walking-distance raster: for every 100 m cell of the study area, how far it
+// Walking-distance raster: for every 50 m cell of the study area, how far it
 // is to the nearest bike parking facility.
 //
 // The point map answers "where is parking?"; this answers the question a
@@ -29,9 +29,10 @@ import { ASSIGNMENT_LEVELS } from "./regions";
 
 /** Cell edge length. At 250 m a block-sized gap disappeared into its
  *  surroundings, which is exactly the detail this view exists for; 100 m
- *  resolves the individual street. It costs 6× the cells, which the run-length
- *  encoding below and the strip merge on the client absorb. */
-const CELL_M = 100;
+ *  resolved the individual street, 50 m now the gap between two facing
+ *  kerbside rows. It costs ~500.000 cells — 4× the 100 m raster — which the
+ *  run-length encoding below and the strip merge on the client absorb. */
+const CELL_M = 50;
 
 /** Distances are capped here: past four kilometres — 3 % of the area, deep
  *  forest and field — "further still" is not a distinction worth storing. */

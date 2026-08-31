@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { GetStaticProps } from "next";
 import Head from "next/head";
 import { getOsmData } from "@/lib/osmDataCache";
@@ -30,6 +31,10 @@ const topColumns: Column<TopFacility>[] = [
 ];
 
 export default function Home({ stats, topFacilities }: HomeProps) {
+  // The table row a reader picked; the side map zooms to it. Clicking the same
+  // row again lets go, so the map returns to the whole list.
+  const [selected, setSelected] = useState<TopFacility | null>(null);
+
   return (
     <>
       <Head>
@@ -97,6 +102,12 @@ export default function Home({ stats, topFacilities }: HomeProps) {
               columns={topColumns}
               id="topFacilities"
               ariaLabel="Größte Anlagen"
+              onRowSelect={(row) =>
+                setSelected((current) =>
+                  current?.rank === row.rank ? null : row,
+                )
+              }
+              isRowSelected={(row) => row.rank === selected?.rank}
             />
             <aside
               className="app-map-side"
@@ -105,9 +116,13 @@ export default function Home({ stats, topFacilities }: HomeProps) {
               <p className="app-card-subtitle app-legend">
                 <span className="app-legend__dot" aria-hidden="true" />
                 Lage der größten Anlagen — die Nummern entsprechen der Tabelle.
+                Ein Klick auf eine Zeile zoomt hierher.
               </p>
               <div className="app-map-frame">
-                <TopFacilitiesMap facilities={topFacilities} />
+                <TopFacilitiesMap
+                  facilities={topFacilities}
+                  selected={selected}
+                />
               </div>
             </aside>
           </div>

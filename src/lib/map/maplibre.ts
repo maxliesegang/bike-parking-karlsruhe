@@ -69,7 +69,9 @@ export function ensurePointSource<T extends MapPoint>(
 
 /**
  * Opens a popup on click and shows the pointer cursor on hover. A single popup
- * instance is reused so clicking around never stacks bubbles on the map.
+ * instance is reused so clicking around never stacks bubbles on the map, and it
+ * is returned so a caller can open the same bubble without a click — selecting
+ * a table row, say.
  *
  * Point features anchor the popup to the feature itself; anything with an
  * extent (a raster cell, a region polygon) anchors it where the click landed,
@@ -79,8 +81,15 @@ export function bindPointPopup<T>(
   map: MaplibreMap,
   layerId: string,
   render: (properties: T) => string,
-): void {
-  const popup = new maplibregl.Popup({ closeOnClick: true });
+): maplibregl.Popup {
+  // `focusAfterOpen` is off because MapLibre focuses the bubble as it opens,
+  // and the browser then scrolls that focus into view — which yanks the page
+  // whenever a popup is opened from somewhere else, e.g. a table row picking a
+  // facility. The popups carry plain text and no controls, so nothing is lost.
+  const popup = new maplibregl.Popup({
+    closeOnClick: true,
+    focusAfterOpen: false,
+  });
 
   map.on("click", layerId, (event) => {
     const feature = event.features?.[0];
@@ -96,6 +105,7 @@ export function bindPointPopup<T>(
   });
 
   bindPointerCursor(map, layerId);
+  return popup;
 }
 
 /** Zooms into a cluster on click, up to the zoom where it breaks apart. */

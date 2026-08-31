@@ -1,5 +1,5 @@
-import { useEffect } from "react";
-import maplibregl from "maplibre-gl";
+import { useEffect, useRef } from "react";
+import maplibregl, { type Popup } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import {
   MAP_COLORS,
@@ -14,6 +14,9 @@ import type { TopFacility } from "@/lib/osm/analytics";
 
 const SOURCE_ID = "facilities";
 const CIRCLE_LAYER_ID = "facility-circles";
+
+/** Zoom the map goes to when a table row picks one facility out of the list. */
+const FOCUS_ZOOM = 16;
 
 function facilityPopup(f: TopFacility): string {
   const badges: string[] = [];
@@ -30,10 +33,14 @@ function facilityPopup(f: TopFacility): string {
 
 export default function TopFacilitiesMapInner({
   facilities,
+  selected,
 }: {
   facilities: TopFacility[];
+  selected?: TopFacility | null;
 }) {
   const { containerRef, map } = useMapLibre();
+  // The click popup, reused when a table row opens the same bubble.
+  const popupRef = useRef<Popup | null>(null);
 
   useEffect(() => {
     if (!map || facilities.length === 0) return;
@@ -65,7 +72,11 @@ export default function TopFacilitiesMapInner({
         paint: { "text-color": MAP_COLORS.onColor },
       });
 
-      bindPointPopup<TopFacility>(map, CIRCLE_LAYER_ID, facilityPopup);
+      popupRef.current = bindPointPopup<TopFacility>(
+        map,
+        CIRCLE_LAYER_ID,
+        facilityPopup,
+      );
     }
 
     const bounds = new maplibregl.LngLatBounds();
@@ -74,6 +85,45 @@ export default function TopFacilitiesMapInner({
     });
     map.fitBounds(bounds, { padding: 40 });
   }, [map, facilities]);
+
+  // Picking a row in the table flies to that anlage and opens its popup, so
+  // the two halves of the section stay one view of the same list.
+  useEffect(() => {
+    if (!map || !selected) return;
+
+    map.flyTo({
+      center: [selected.lng, selected.lat],
+      zoom: Math.max(map.getZoom(), FOCUS_ZOOM),
+      speed: 1.2,
+    });
+    popupRef.current
+      ?.setLngLat([selected.lng, selected.lat])
+      .setHTML(facilityPopup(selected))
+      .addTo(map);
+  }, [map, selected]);
+
+  // The selected marker is drawn apart from the other nineteen; without it the
+  // reader has to match the rank label to know which circle they landed on.
+  useEffect(() => {
+    if (!map?.getLayer(CIRCLE_LAYER_ID)) return;
+    map.setPaintProperty(
+      CIRCLE_LAYER_ID,
+      "circle-color",
+      selected
+        ? [
+            "case",
+            ["==", ["get", "rank"], selected.rank],
+            MAP_COLORS.accent,
+            MAP_COLORS.attention,
+          ]
+        : MAP_COLORS.attention,
+    );
+    map.setPaintProperty(
+      CIRCLE_LAYER_ID,
+      "circle-radius",
+      selected ? ["case", ["==", ["get", "rank"], selected.rank], 17, 13] : 13,
+    );
+  }, [map, selected]);
 
   return (
     <div ref={containerRef} className="app-map-canvas app-map-canvas--side" />

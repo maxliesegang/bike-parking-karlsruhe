@@ -59,7 +59,7 @@ export const VIEW_META: Record<MapView, ViewMeta> = {
   },
   erreichbarkeit: {
     label: "Erreichbarkeit",
-    hint: "Umgekehrte Frage: Wie weit ist es von hier zum nächsten Abstellplatz? Luftlinie, im 100-Meter-Raster — Wald und Feld sind mitgerastert, dort fehlt nichts.",
+    hint: "Umgekehrte Frage: Wie weit ist es von hier zum nächsten Abstellplatz? Luftlinie, im 50-Meter-Raster — Wald und Feld sind mitgerastert, dort fehlt nichts.",
     legend: DISTANCE_LEGEND,
     legendCaption: "Entfernung zur nächsten Anlage",
   },
@@ -213,10 +213,10 @@ interface CoverageStrip {
  * Expands the compact grid into the rectangles MapLibre draws, merging
  * consecutive cells of the same colour bin into one strip.
  *
- * At 100 m the raster is ~126.000 cells, and handing that many one-cell squares
- * to the tiler is most of a second of work for a picture that has five colours
- * in it. Neighbours within a column almost always share a bin, so the merge
- * gives back a fraction of the features and a pixel-identical fill.
+ * At 50 m the raster is ~500.000 cells, and handing that many one-cell squares
+ * to the tiler is seconds of work for a picture that has five colours in it.
+ * Neighbours within a column almost always share a bin, so the merge gives
+ * back a fraction of the features and a pixel-identical fill.
  */
 function coverageFeatures(
   grid: CoverageGrid,
