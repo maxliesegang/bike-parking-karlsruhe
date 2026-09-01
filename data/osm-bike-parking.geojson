@@ -432,8 +432,9 @@
         "amenity": "bicycle_parking",
         "bicycle_parking": "stands",
         "capacity": "40",
+        "check_date": "2026-08-15",
         "covered": "no",
-        "name": "Rechenzentrum"
+        "operator": "Karlsruher Institut für Technologie"
       }
     },
     {
@@ -633,28 +634,6 @@
       },
       "properties": {
         "amenity": "bicycle_parking"
-      }
-    },
-    {
-      "type": "Feature",
-      "id": 1319847643,
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          8.5903623,
-          49.1239612
-        ]
-      },
-      "properties": {
-        "access": "yes",
-        "amenity": "bicycle_parking",
-        "bicycle_parking": "wall_loops",
-        "bike_ride": "yes",
-        "capacity": "75",
-        "covered": "no",
-        "fee": "no",
-        "lit": "no",
-        "surface": "asphalt"
       }
     },
     {
@@ -4802,6 +4781,7 @@
         "amenity": "bicycle_parking",
         "bicycle_parking": "anchors",
         "capacity": "6",
+        "check_date": "2026-08-08",
         "covered": "no",
         "fee": "no",
         "operator": "Uli's Eisparadies",
@@ -6903,6 +6883,7 @@
       },
       "properties": {
         "amenity": "bicycle_parking",
+        "bicycle_parking": "wall_loops",
         "check_date": "2026-07-12",
         "covered": "no"
       }
@@ -8779,7 +8760,8 @@
         ]
       },
       "properties": {
-        "amenity": "bicycle_parking"
+        "amenity": "bicycle_parking",
+        "covered": "no"
       }
     },
     {
@@ -13655,7 +13637,6 @@
       "properties": {
         "amenity": "bicycle_parking",
         "bicycle_parking": "wall_loops",
-        "capacity": "40",
         "covered": "no"
       }
     },
@@ -14772,8 +14753,8 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          8.4627876,
-          49.0013231
+          8.4627704,
+          49.0013201
         ]
       },
       "properties": {
@@ -17358,6 +17339,7 @@
         "access": "yes",
         "amenity": "bicycle_parking",
         "bicycle_parking": "wall_loops",
+        "capacity": "20",
         "covered": "no",
         "fee": "no"
       }
@@ -21899,13 +21881,13 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          8.3206006,
-          49.0081213
+          8.3205855,
+          49.0081989
         ]
       },
       "properties": {
         "amenity": "bicycle_parking",
-        "bicycle_parking": "wall_loops",
+        "bicycle_parking": "safe_loops",
         "capacity": "24",
         "covered": "yes"
       }
@@ -22684,12 +22666,16 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          8.3035612,
-          48.9964451
+          8.3033574,
+          48.9965109
         ]
       },
       "properties": {
-        "amenity": "bicycle_parking"
+        "amenity": "bicycle_parking",
+        "bicycle_parking": "stands",
+        "capacity": "22",
+        "covered": "no",
+        "fee": "no"
       }
     },
     {
@@ -23580,14 +23566,15 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          8.3549821,
-          49.0020679
+          8.3549432,
+          49.0020409
         ]
       },
       "properties": {
         "amenity": "bicycle_parking",
         "bicycle_parking": "stands",
         "capacity": "8",
+        "covered": "yes",
         "note": "2 Fahrräder pro Bügel"
       }
     },
@@ -23994,6 +23981,7 @@
         ]
       },
       "properties": {
+        "access": "yes",
         "amenity": "bicycle_parking",
         "bicycle_parking": "safe_loops",
         "capacity": "90",
@@ -24619,14 +24607,15 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          8.355046,
-          49.0021094
+          8.3549775,
+          49.0020647
         ]
       },
       "properties": {
         "amenity": "bicycle_parking",
         "bicycle_parking": "stands",
         "capacity": "14",
+        "covered": "yes",
         "note": "2 Fahrräder pro Bügel"
       }
     },
@@ -31121,7 +31110,7 @@
       },
       "properties": {
         "amenity": "bicycle_parking",
-        "bicycle_parking": "wall_loops",
+        "bicycle_parking": "anchors",
         "capacity": "4",
         "covered": "no"
       }
@@ -33886,6 +33875,322 @@
         "check_date:opening_hours": "2026-07-16",
         "opening_hours": "24/7",
         "operator": "Fotostudio Rascher"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 14067216923,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          8.3544572,
+          49.003943
+        ]
+      },
+      "properties": {
+        "access": "permissive",
+        "amenity": "bicycle_parking",
+        "bicycle_parking": "safe_loops",
+        "capacity": "18",
+        "covered": "no"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 14086421176,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          8.2616043,
+          48.9795295
+        ]
+      },
+      "properties": {
+        "amenity": "bicycle_parking",
+        "bicycle_parking": "wall_loops",
+        "covered": "no"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 14088652223,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          8.3314788,
+          48.8573019
+        ]
+      },
+      "properties": {
+        "access": "yes",
+        "amenity": "bicycle_parking",
+        "bicycle_parking": "wall_loops",
+        "covered": "no",
+        "fee": "no"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 14112445147,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          8.5037808,
+          49.0043285
+        ]
+      },
+      "properties": {
+        "amenity": "bicycle_parking",
+        "bicycle_parking": "stands",
+        "capacity": "8",
+        "covered": "no",
+        "fee": "no"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 14112588362,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          8.3668027,
+          48.9838463
+        ]
+      },
+      "properties": {
+        "amenity": "bicycle_parking",
+        "bicycle_parking": "stands",
+        "capacity": "6",
+        "covered": "yes"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 14112590385,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          8.3654253,
+          48.983656
+        ]
+      },
+      "properties": {
+        "amenity": "bicycle_parking",
+        "bicycle_parking": "wall_loops",
+        "capacity": "6",
+        "covered": "no"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 14112633947,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          8.3663244,
+          48.9831186
+        ]
+      },
+      "properties": {
+        "amenity": "bicycle_parking",
+        "bicycle_parking": "safe_loops",
+        "capacity": "6",
+        "covered": "no"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 14112638953,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          8.3668018,
+          48.9836558
+        ]
+      },
+      "properties": {
+        "amenity": "bicycle_parking",
+        "bicycle_parking": "stands",
+        "capacity": "6",
+        "covered": "yes"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 14112643226,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          8.3659097,
+          48.9832896
+        ]
+      },
+      "properties": {
+        "amenity": "bicycle_parking",
+        "bicycle_parking": "safe_loops",
+        "capacity": "6",
+        "covered": "no"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 14112646406,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          8.3661094,
+          48.9832075
+        ]
+      },
+      "properties": {
+        "amenity": "bicycle_parking",
+        "bicycle_parking": "safe_loops",
+        "capacity": "6",
+        "covered": "no"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 14112647495,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          8.3657183,
+          48.9833742
+        ]
+      },
+      "properties": {
+        "amenity": "bicycle_parking",
+        "bicycle_parking": "safe_loops",
+        "capacity": "6",
+        "covered": "no"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 14113769871,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          8.3901638,
+          48.9693243
+        ]
+      },
+      "properties": {
+        "amenity": "bicycle_parking",
+        "bicycle_parking": "rack"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 14122343489,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          8.5899799,
+          49.1238438
+        ]
+      },
+      "properties": {
+        "amenity": "bicycle_parking",
+        "bicycle_parking": "two-tier",
+        "capacity": "42",
+        "covered": "yes"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 14128013847,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          8.3962381,
+          49.008263
+        ]
+      },
+      "properties": {
+        "access": "yes",
+        "amenity": "bicycle_parking",
+        "bicycle_parking": "rack",
+        "capacity": "4",
+        "covered": "no",
+        "fee": "no"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 14128013848,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          8.3960487,
+          49.0081283
+        ]
+      },
+      "properties": {
+        "access": "yes",
+        "amenity": "bicycle_parking",
+        "bicycle_parking": "rack",
+        "capacity": "4",
+        "covered": "no",
+        "fee": "no"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 14128013849,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          8.395963,
+          49.0080758
+        ]
+      },
+      "properties": {
+        "access": "yes",
+        "amenity": "bicycle_parking",
+        "bicycle_parking": "rack",
+        "capacity": "4",
+        "covered": "no",
+        "fee": "no"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 14128013850,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          8.3958959,
+          49.0080281
+        ]
+      },
+      "properties": {
+        "access": "yes",
+        "amenity": "bicycle_parking",
+        "bicycle_parking": "rack",
+        "capacity": "4",
+        "covered": "no",
+        "fee": "no"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 14128013851,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          8.3957584,
+          49.0079257
+        ]
+      },
+      "properties": {
+        "access": "yes",
+        "amenity": "bicycle_parking",
+        "bicycle_parking": "rack",
+        "capacity": "4",
+        "covered": "no",
+        "fee": "no"
       }
     },
     {
@@ -47781,42 +48086,6 @@
     },
     {
       "type": "Feature",
-      "id": 1076188673,
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          8.3603723,
-          48.9917817
-        ]
-      },
-      "properties": {
-        "access": "yes",
-        "amenity": "bicycle_parking",
-        "bicycle_parking": "rack",
-        "capacity": "100",
-        "covered": "no"
-      }
-    },
-    {
-      "type": "Feature",
-      "id": 1076188675,
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          8.3606632,
-          48.9920369
-        ]
-      },
-      "properties": {
-        "access": "yes",
-        "amenity": "bicycle_parking",
-        "bicycle_parking": "rack",
-        "capacity": "50",
-        "covered": "no"
-      }
-    },
-    {
-      "type": "Feature",
       "id": 1078326216,
       "geometry": {
         "type": "Point",
@@ -52520,10 +52789,12 @@
         ]
       },
       "properties": {
+        "access": "yes",
         "amenity": "bicycle_parking",
         "bicycle_parking": "wall_loops",
         "capacity": "19",
-        "covered": "no"
+        "covered": "no",
+        "fee": "no"
       }
     },
     {
@@ -52537,10 +52808,12 @@
         ]
       },
       "properties": {
+        "access": "yes",
         "amenity": "bicycle_parking",
         "bicycle_parking": "wall_loops",
         "capacity": "13",
-        "covered": "no"
+        "covered": "no",
+        "fee": "no"
       }
     },
     {
@@ -58617,6 +58890,74 @@
         "covered": "no",
         "fee": "no",
         "surface": "paving_stones"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 1550605784,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          8.323716,
+          48.9803802
+        ]
+      },
+      "properties": {
+        "amenity": "bicycle_parking",
+        "bicycle_parking": "stands",
+        "capacity": "6"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 1550605917,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          8.3243348,
+          48.9806536
+        ]
+      },
+      "properties": {
+        "amenity": "bicycle_parking",
+        "bicycle_parking": "wall_loops"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 1551183771,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          8.3519305,
+          49.0146611
+        ]
+      },
+      "properties": {
+        "access": "yes",
+        "amenity": "bicycle_parking",
+        "bicycle_parking": "stands",
+        "covered": "no",
+        "fee": "no"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 1552800948,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          8.3967054,
+          49.008577
+        ]
+      },
+      "properties": {
+        "access": "yes",
+        "amenity": "bicycle_parking",
+        "bicycle_parking": "stands",
+        "capacity": "16",
+        "covered": "no",
+        "fee": "no"
       }
     }
   ]
