@@ -1,11 +1,22 @@
 import { useCallback, useState } from "react";
-import maplibregl, { type Map as MaplibreMap } from "maplibre-gl";
+import {
+  AttributionControl,
+  Map as MaplibreMap,
+  setWorkerUrl,
+} from "maplibre-gl";
 import {
   KARLSRUHE_CENTER,
   KARLSRUHE_ZOOM,
   MAP_ATTRIBUTION,
   MAP_STYLE_URL,
 } from "./maplibre";
+
+// MapLibre derives its worker's URL from its own `import.meta.url`, which is not
+// an http URL once bundled. `new URL(..., import.meta.url)` makes the bundler
+// emit the worker as an asset and yields its final, basePath-aware address.
+setWorkerUrl(
+  new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).href,
+);
 
 /**
  * Creates the Karlsruhe base map as soon as its container element mounts and
@@ -18,7 +29,7 @@ export function useMapLibre() {
   const [map, setMap] = useState<MaplibreMap | null>(null);
 
   const containerRef = useCallback((container: HTMLDivElement) => {
-    const instance = new maplibregl.Map({
+    const instance = new MaplibreMap({
       container,
       style: MAP_STYLE_URL,
       center: KARLSRUHE_CENTER,
@@ -27,7 +38,7 @@ export function useMapLibre() {
     });
 
     instance.addControl(
-      new maplibregl.AttributionControl({
+      new AttributionControl({
         compact: true,
         customAttribution: MAP_ATTRIBUTION,
       }),

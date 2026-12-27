@@ -6,7 +6,10 @@ import { REGION_SHAPES_URL } from "@/models/region-shape";
 export const JSON_URL =
   "https://mobil.trk.de/geoserver/TBA/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=TBA%3Afahrradanlagen&outputFormat=application%2Fjson";
 
-export const FETCH_TIMEOUT = 10000;
+// Generous because the build computes the coverage raster synchronously in the
+// same worker: that blocks the event loop for ~25 s, and a shorter timer expires
+// before an already-received response is ever read.
+export const FETCH_TIMEOUT = 60000;
 
 export const OSM_DATA_PATH = path.join(
   process.cwd(),

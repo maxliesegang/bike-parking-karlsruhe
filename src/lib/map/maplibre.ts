@@ -1,9 +1,10 @@
 // Shared MapLibre GL setup for the two maps on the site. Client-only — every
 // helper here touches `window` via maplibre-gl, so it must be reached through a
 // `dynamic(..., { ssr: false })` component.
-import maplibregl, {
+import {
   type GeoJSONSource,
   type Map as MaplibreMap,
+  Popup,
 } from "maplibre-gl";
 
 export const MAP_STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
@@ -81,12 +82,12 @@ export function bindPointPopup<T>(
   map: MaplibreMap,
   layerId: string,
   render: (properties: T) => string,
-): maplibregl.Popup {
+): Popup {
   // `focusAfterOpen` is off because MapLibre focuses the bubble as it opens,
   // and the browser then scrolls that focus into view — which yanks the page
   // whenever a popup is opened from somewhere else, e.g. a table row picking a
   // facility. The popups carry plain text and no controls, so nothing is lost.
-  const popup = new maplibregl.Popup({
+  const popup = new Popup({
     closeOnClick: true,
     focusAfterOpen: false,
   });

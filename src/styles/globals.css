@@ -56,19 +56,6 @@ a {
   color: inherit;
 }
 
-/* KERN styles focus only on its own components. The app's own controls — nav
-   links, tabs, chips, sort buttons — would otherwise fall back to the browser
-   default and look foreign next to a KERN button, so they share KERN's ring. */
-.app-skip:focus-visible,
-.app-nav__link:focus-visible,
-.app-tab:focus-visible,
-.app-chip:focus-visible,
-.app-sort-button:focus-visible {
-  border-radius: var(--kern-metric-border-radius-default, 4px);
-  outline: 4px solid var(--kern-color-action-focus-default-contextual, #454b6b);
-  outline-offset: 2px;
-}
-
 /* The scrollable table region carries a tabindex so it can be scrolled from the
    keyboard. KERN's generic `[tabindex]` rules ring it on *mouse* focus and drop
    the ring on keyboard focus, which is backwards — these two match its
@@ -823,6 +810,20 @@ a {
   border-color: var(--app-accent-strong);
   color: var(--app-accent-strong);
   font-weight: 700;
+}
+
+/* KERN styles focus only on its own components. The app's own controls — nav
+   links, tabs, chips, sort buttons — would otherwise fall back to the browser
+   default and look foreign next to a KERN button, so they share KERN's ring.
+   Kept below the base rules of all five, which it refines. */
+.app-skip:focus-visible,
+.app-nav__link:focus-visible,
+.app-tab:focus-visible,
+.app-chip:focus-visible,
+.app-sort-button:focus-visible {
+  border-radius: var(--kern-metric-border-radius-default, 4px);
+  outline: 4px solid var(--kern-color-action-focus-default-contextual, #454b6b);
+  outline-offset: 2px;
 }
 
 .app-subheading {
