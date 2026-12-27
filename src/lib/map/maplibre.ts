@@ -23,8 +23,9 @@ export const MAP_COLORS = {
   onColor: "#fff",
 } as const;
 
-// Fonts the OpenFreeMap glyph endpoint serves; the second is the fallback.
-export const MAP_LABEL_FONT = ["Open Sans Bold", "Arial Unicode MS Bold"];
+// Must be a font the OpenFreeMap glyph endpoint serves. Only one: a list is
+// requested as a single combined stack, which the endpoint answers with a 404.
+export const MAP_LABEL_FONT = ["Noto Sans Bold"];
 
 /** Anything that can become a point feature on one of our maps. */
 export interface MapPoint {
