@@ -77,12 +77,10 @@ function SeriesTooltip({
   active,
   label,
   rows,
-  showTotal,
 }: {
   active?: boolean;
   label: string;
   rows: TooltipRow[];
-  showTotal: boolean;
 }) {
   if (!active || rows.length === 0) return null;
   const total = rows.reduce((sum, r) => sum + r.value, 0);
@@ -99,12 +97,10 @@ function SeriesTooltip({
           <strong>{de(r.value)}</strong>
         </p>
       ))}
-      {showTotal && (
-        <p className="app-tooltip__row app-tooltip__row--total">
-          Gesamt
-          <strong>{de(total)}</strong>
-        </p>
-      )}
+      <p className="app-tooltip__row app-tooltip__row--total">
+        Gesamt
+        <strong>{de(total)}</strong>
+      </p>
     </div>
   );
 }
@@ -120,8 +116,14 @@ interface RechartsTooltipProps {
   }[];
 }
 
-function makeTooltip(labelOf: (label: string) => string, showTotal = true) {
-  const Rendered = ({ active, label, payload }: RechartsTooltipProps) => (
+// Passed to Recharts as an element; it clones it with the tooltip props.
+function ChartTooltip({
+  active,
+  label,
+  payload,
+  labelOf,
+}: RechartsTooltipProps & { labelOf: (label: string) => string }) {
+  return (
     <SeriesTooltip
       active={active}
       label={labelOf(String(label ?? ""))}
@@ -132,10 +134,8 @@ function makeTooltip(labelOf: (label: string) => string, showTotal = true) {
           value: p.value as number,
           color: p.color ?? CITY,
         }))}
-      showTotal={showTotal}
     />
   );
-  return Rendered;
 }
 
 function StackedAreaChart({
@@ -172,7 +172,7 @@ function StackedAreaChart({
           tickFormatter={de}
         />
         <Tooltip
-          content={makeTooltip(monthLabel)}
+          content={<ChartTooltip labelOf={monthLabel} />}
           cursor={{ stroke: "var(--app-text-muted)", strokeWidth: 1 }}
         />
         <Legend
@@ -226,7 +226,7 @@ function YearlyGrowthChart({ years }: { years: HistoryYear[] }) {
           tickFormatter={de}
         />
         <Tooltip
-          content={makeTooltip((year) => `Jahr ${year}`)}
+          content={<ChartTooltip labelOf={(year) => `Jahr ${year}`} />}
           cursor={{ fill: "var(--app-grid-line)" }}
         />
         <Legend

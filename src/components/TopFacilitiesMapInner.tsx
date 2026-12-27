@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import maplibregl, { type Popup } from "maplibre-gl";
+import { LngLatBounds, type Popup } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import {
   MAP_COLORS,
@@ -79,7 +79,7 @@ export default function TopFacilitiesMapInner({
       );
     }
 
-    const bounds = new maplibregl.LngLatBounds();
+    const bounds = new LngLatBounds();
     facilities.forEach((f) => {
       bounds.extend([f.lng, f.lat]);
     });
