@@ -203,6 +203,35 @@ function overpassBoundariesToGeoJSON(osmJson) {
   };
 }
 
+const STADTTEILE_PATH = path.join(DATA_DIR, "karlsruhe-stadtteile.geojson");
+const POPULATION_TAGS = ["population", "population:date", "source:population"];
+
+/**
+ * Wikidata populations from the committed boundary file, by Wikidata id. Must
+ * be read before main() overwrites that file.
+ */
+function loadPreviousPopulations() {
+  const previous = new Map();
+  try {
+    const geojson = JSON.parse(fs.readFileSync(STADTTEILE_PATH, "utf8"));
+    for (const { properties } of geojson.features) {
+      if (!properties.wikidata || !properties["source:population"]) continue;
+      previous.set(
+        properties.wikidata,
+        Object.fromEntries(
+          POPULATION_TAGS.filter((tag) => properties[tag]).map((tag) => [
+            tag,
+            properties[tag],
+          ]),
+        ),
+      );
+    }
+  } catch (error) {
+    console.warn(`  No previous populations available: ${error.message}`);
+  }
+  return previous;
+}
+
 const WIKIDATA_SPARQL = "https://query.wikidata.org/sparql";
 
 /**
@@ -218,8 +247,9 @@ const WIKIDATA_SPARQL = "https://query.wikidata.org/sparql";
  * Karlsruhe's own districts are not touched: they use the authoritative city
  * figures in src/data/karlsruhe-districts.ts.
  *
- * Failure is non-fatal — the boundaries are still worth writing, and the
- * previous file's populations stay in place until the next successful run.
+ * Failure is non-fatal: any municipality without a fresh figure, whether the
+ * whole lookup failed or only its entry is missing, keeps the one from the
+ * previous file.
  */
 async function enrichMunicipalityPopulations(boundaries) {
   const targets = boundaries.features.filter(
@@ -230,7 +260,7 @@ async function enrichMunicipalityPopulations(boundaries) {
   const values = targets.map((f) => `wd:${f.properties.wikidata}`).join(" ");
   const query = `SELECT ?item ?pop ?date WHERE { VALUES ?item { ${values} } ?item p:P1082 ?st. ?st ps:P1082 ?pop. OPTIONAL { ?st pq:P585 ?date. } }`;
 
-  let bindings;
+  let bindings = [];
   try {
     const response = await fetch(
       `${WIKIDATA_SPARQL}?format=json&query=${encodeURIComponent(query)}`,
@@ -245,8 +275,7 @@ async function enrichMunicipalityPopulations(boundaries) {
     bindings = (await response.json()).results.bindings;
   } catch (error) {
     console.warn(`  Wikidata population lookup failed: ${error.message}`);
-    console.warn("  Keeping the population tags as they came from OSM.");
-    return;
+    console.warn("  Falling back to the previous file's populations.");
   }
 
   // Keep the most recent statement per municipality; Wikidata holds a full
@@ -261,17 +290,26 @@ async function enrichMunicipalityPopulations(boundaries) {
     }
   }
 
+  const previousPopulations = loadPreviousPopulations();
   let updated = 0;
+  let kept = 0;
   for (const f of targets) {
     const hit = newest.get(f.properties.wikidata);
-    if (!hit) continue;
+    if (!hit) {
+      const previous = previousPopulations.get(f.properties.wikidata);
+      if (previous) {
+        Object.assign(f.properties, previous);
+        kept++;
+      }
+      continue;
+    }
     f.properties.population = String(hit.population);
     f.properties["source:population"] = "Wikidata (P1082)";
     if (hit.date) f.properties["population:date"] = hit.date.slice(0, 10);
     updated++;
   }
   console.log(
-    `Filled in population for ${updated} of ${targets.length} municipalities from Wikidata`,
+    `Filled in population for ${updated} of ${targets.length} municipalities from Wikidata, kept ${kept} from the previous file`,
   );
 }
 
@@ -320,8 +358,10 @@ async function main() {
       `Saved ${bikeParkingGeoJSON.features.length} bike parking spots`,
     );
 
-    const stadtteilPath = path.join(DATA_DIR, "karlsruhe-stadtteile.geojson");
-    fs.writeFileSync(stadtteilPath, JSON.stringify(stadtteilGeoJSON, null, 2));
+    fs.writeFileSync(
+      STADTTEILE_PATH,
+      JSON.stringify(stadtteilGeoJSON, null, 2),
+    );
     console.log(
       `Saved ${stadtteilGeoJSON.features.length} district boundaries`,
     );
