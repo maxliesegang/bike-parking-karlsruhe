@@ -1230,5 +1230,13 @@
     "cityFacilities": 2138,
     "cityCapacity": 35179,
     "source": "build"
+  },
+  "2026-12-27": {
+    "date": "2026-12-27",
+    "totalFacilities": 2929,
+    "totalCapacity": 47406,
+    "cityFacilities": 2146,
+    "cityCapacity": 35325,
+    "source": "build"
   }
 }
