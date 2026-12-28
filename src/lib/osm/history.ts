@@ -28,25 +28,6 @@ export interface HistoryYear {
   partial: boolean;
 }
 
-export interface HistorySummary {
-  firstDate: string;
-  latestDate: string;
-  months: number;
-  capacityTotal: number;
-  facilitiesTotal: number;
-  /** Share of all capacity that sits inside the city, in percent. */
-  cityShare: number | null;
-  /** Change over the last 12 months (or the whole series, if shorter). */
-  capacity12m: number;
-  capacity12mPercent: number;
-  facilities12m: number;
-  capacityPerMonth12m: number;
-  avgCapacity: number;
-  avgCapacityFirst: number;
-  /** Current capacity divided by the capacity of the first measuring point. */
-  growthFactor: number;
-}
-
 export function buildHistoryPoints(history: OsmSnapshot[]): HistoryPoint[] {
   return history.map((s) => ({
     date: s.date,
@@ -99,51 +80,4 @@ export function buildHistoryYears(history: OsmSnapshot[]): HistoryYear[] {
       partial: year === currentYear,
     };
   });
-}
-
-/** Snapshot closest to (and at most) 12 months before `latest`. */
-function twelveMonthsBack(history: OsmSnapshot[]): OsmSnapshot {
-  const latest = history[history.length - 1];
-  const cutoff = new Date(latest.date);
-  cutoff.setFullYear(cutoff.getFullYear() - 1);
-  const cutoffKey = cutoff.toISOString().slice(0, 10);
-  const earlier = history.filter((s) => s.date <= cutoffKey);
-  return earlier.length > 0 ? earlier[earlier.length - 1] : history[0];
-}
-
-export function summarizeHistory(history: OsmSnapshot[]): HistorySummary {
-  const first = history[0];
-  const latest = history[history.length - 1];
-  const yearAgo = twelveMonthsBack(history);
-  const capacity12m = latest.totalCapacity - yearAgo.totalCapacity;
-  const city = latest.cityCapacity ?? null;
-
-  return {
-    firstDate: first.date,
-    latestDate: latest.date,
-    months: history.length,
-    capacityTotal: latest.totalCapacity,
-    facilitiesTotal: latest.totalFacilities,
-    cityShare:
-      city == null || latest.totalCapacity === 0
-        ? null
-        : (city / latest.totalCapacity) * 100,
-    capacity12m,
-    capacity12mPercent:
-      yearAgo.totalCapacity > 0
-        ? (capacity12m / yearAgo.totalCapacity) * 100
-        : 0,
-    facilities12m: latest.totalFacilities - yearAgo.totalFacilities,
-    capacityPerMonth12m: capacity12m / 12,
-    avgCapacity:
-      latest.totalFacilities > 0
-        ? latest.totalCapacity / latest.totalFacilities
-        : 0,
-    avgCapacityFirst:
-      first.totalFacilities > 0
-        ? first.totalCapacity / first.totalFacilities
-        : 0,
-    growthFactor:
-      first.totalCapacity > 0 ? latest.totalCapacity / first.totalCapacity : 0,
-  };
 }

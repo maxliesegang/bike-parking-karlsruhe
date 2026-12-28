@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 /**
  * The reasoning behind a table, folded away.
@@ -11,12 +11,19 @@ import type { ReactNode } from "react";
 export function MethodNote({
   title = "Wie wird das gerechnet?",
   children,
+  initiallyOpen = false,
 }: {
   title?: string;
   children: ReactNode;
+  initiallyOpen?: boolean;
 }) {
+  const [open, setOpen] = useState(initiallyOpen);
   return (
-    <details className="kern-accordion app-details">
+    <details
+      className="kern-accordion app-details"
+      open={open}
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
       <summary className="kern-accordion__header">
         <span className="kern-label">{title}</span>
       </summary>

@@ -7,6 +7,7 @@ import { useJson } from "@/lib/map/useJson";
 import {
   MAP_COLORS,
   bindPointPopup,
+  closeMapPopup,
   escapeHtml,
   popupHtml,
 } from "@/lib/map/maplibre";
@@ -23,6 +24,7 @@ import type { PeerGroup } from "@/lib/osm/peerGroups";
 import {
   REGION_SHAPES_URL,
   type RegionShapeProperties,
+  type RegionComparison,
 } from "@/models/region-shape";
 
 const SOURCE_ID = "regions";
@@ -34,38 +36,26 @@ type Shapes = GeoJSON.FeatureCollection<
   RegionShapeProperties
 >;
 
-function regionPopup(r: RegionShapeProperties): string {
-  const perThousand =
-    r.everydayPerThousand === null
-      ? "keine Einwohnerzahl bekannt"
-      : `${r.everydayPerThousand.toLocaleString("de-DE")} Alltagsplätze pro 1.000 Einwohner`;
-
+function regionPopup(r: RegionComparison & { radius: number }): string {
   return popupHtml([
     `<strong>${escapeHtml(r.name)}</strong>`,
-    escapeHtml(perThousand),
-    escapeHtml(
-      `${r.capacity.toLocaleString("de-DE")} Stellplätze in ${r.facilities.toLocaleString("de-DE")} Anlagen`,
-    ),
-    r.hubPercent > 0 && escapeHtml(`davon ${r.hubPercent} % an Bahnhöfen`),
-    r.nearestMedianM !== null &&
-      escapeHtml(
-        `typischer Abstand zur nächsten Anlage: ${r.nearestMedianM} m`,
-      ),
-    r.sparselyMapped &&
-      "<em>dünn kartiert: sagt mehr über die Kartierung als über die Versorgung</em>",
+    ...(r.coverage == null
+      ? ["Keine Ziele erfasst"]
+      : [
+          `${r.coverage.toLocaleString("de-DE")} % mit Anlage in ${r.radius} m`,
+          `${r.gaps} von ${r.targets} ohne Anlage`,
+        ]),
   ]);
 }
-
-/**
- * The Versorgung table as a map. Same numbers, different question: the table
- * ranks, the map shows *where* — that the thin districts form a ring around a
- * well-supplied centre is not something a sorted list can say.
- *
- * Colour is absolute (spaces per 1.000 residents), not a rank within the
- * selected group, so a region keeps its shade when the filter changes. The
- * peer-relative judgement stays where it belongs, in the rating column.
- */
-export default function SupplyMapInner({ group }: { group: PeerGroup | null }) {
+export default function SupplyMapInner({
+  group,
+  rows,
+  radius,
+}: {
+  group: PeerGroup;
+  rows: RegionComparison[];
+  radius: number;
+}) {
   const { basePath } = useRouter();
   const { containerRef, map } = useMapLibre();
   const { data: shapes, failed } = useJson<Shapes>(
@@ -76,23 +66,39 @@ export default function SupplyMapInner({ group }: { group: PeerGroup | null }) {
   useEffect(() => {
     if (!map || !shapes) return;
 
-    if (!map.getSource(SOURCE_ID)) {
-      map.addSource(SOURCE_ID, { type: "geojson", data: shapes });
+    const values = new Map(rows.map((r) => [r.name, r]));
+    const data = {
+      ...shapes,
+      features: shapes.features.flatMap((f) => {
+        const row = values.get(f.properties.name);
+        if (!row) return [];
+        const { coverage, targets, gaps } = row;
+        return [
+          {
+            ...f,
+            properties: { ...f.properties, coverage, targets, gaps, radius },
+          },
+        ];
+      }),
+    };
+    closeMapPopup(map);
+    const source = map.getSource<maplibregl.GeoJSONSource>(SOURCE_ID);
+    if (source) source.setData(data);
+    else {
+      map.addSource(SOURCE_ID, { type: "geojson", data });
 
       map.addLayer({
         id: FILL_LAYER,
         type: "fill",
         source: SOURCE_ID,
         paint: {
-          // Regions without population data get the neutral grey rather than
+          // Regions without destinations get the neutral grey rather than
           // the ramp's lightest step — "unknown" must not read as "almost none".
-          // Keyed off the rating rather than a null test on the number, because
-          // a missing figure is exactly what "unrated" means.
           "fill-color": [
             "case",
-            ["==", ["get", "rating"], "unrated"],
+            ["==", ["get", "coverage"], null],
             SUPPLY_NO_DATA,
-            stepExpression("everydayPerThousand", SUPPLY_BREAKS, SUPPLY_RAMP),
+            stepExpression("coverage", SUPPLY_BREAKS, SUPPLY_RAMP),
           ] as maplibregl.ExpressionSpecification,
           "fill-opacity": 0.72,
         },
@@ -108,20 +114,22 @@ export default function SupplyMapInner({ group }: { group: PeerGroup | null }) {
         },
       });
 
-      bindPointPopup<RegionShapeProperties>(map, FILL_LAYER, regionPopup);
+      bindPointPopup<RegionComparison & { radius: number }>(
+        map,
+        FILL_LAYER,
+        regionPopup,
+      );
     }
+  }, [map, shapes, rows, radius]);
 
-    const filter: maplibregl.FilterSpecification | null =
-      group === null ? null : ["==", ["get", "group"], group];
-    map.setFilter(FILL_LAYER, filter);
-    map.setFilter(LINE_LAYER, filter);
-
+  useEffect(() => {
+    if (!map || !shapes) return;
     // Frame whatever is selected — the Umland reaches well past the city view
     // the base map opens on.
     const bounds = new maplibregl.LngLatBounds();
     let framed = false;
     for (const feature of shapes.features) {
-      if (group !== null && feature.properties.group !== group) continue;
+      if (feature.properties.group !== group) continue;
       for (const polygon of feature.geometry.coordinates) {
         for (const [lng, lat] of polygon[0]) {
           bounds.extend([lng, lat]);
@@ -147,13 +155,11 @@ export default function SupplyMapInner({ group }: { group: PeerGroup | null }) {
       </div>
       <MapLegend
         stops={
-          shapes?.features.some(
-            (f) => f.properties.everydayPerThousand === null,
-          )
+          rows.some((r) => r.coverage === null)
             ? [...SUPPLY_LEGEND, SUPPLY_NO_DATA_STOP]
             : SUPPLY_LEGEND
         }
-        caption="Alltagsplätze pro 1.000 Einwohner"
+        caption={`Ziele mit Anlage in ${radius} m`}
       />
     </div>
   );

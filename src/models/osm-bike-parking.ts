@@ -14,6 +14,7 @@ export interface OsmBikeParking {
   // municipality.
   regionLevel: 8 | 9 | 10;
   covered: boolean;
+  uncovered: boolean;
   fee: boolean;
   access: string;
   operator: string;

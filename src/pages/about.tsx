@@ -16,22 +16,33 @@ export default function About() {
 
       <div className="app-page">
         <PageHeader eyebrow="Quellen und Methodik" title="Über die Daten">
-          Woher die Zahlen kommen und wie sie gerechnet werden.
+          Die Karte und die Analysen basieren auf OpenStreetMap. Der städtische
+          Datensatz dient dem Quellenvergleich.
         </PageHeader>
 
+        <div className="app-options">
+          <a className="kern-link" href="#method-heading">
+            Berechnung der Kennzahlen
+          </a>
+          <Link className="kern-link" href="/progress">
+            Zeitreihe der Kartierung
+          </Link>
+          <Link className="kern-link" href="/vergleich">
+            Quellenvergleich
+          </Link>
+        </div>
         <div className="app-copy">
           <section className="app-prose" aria-labelledby="osm-heading">
             <h2 id="osm-heading" className="kern-heading-x-large">
               OpenStreetMap
             </h2>
             <p>
-              Die Hauptdatenquelle dieser Anwendung sind die{" "}
+              Die Anwendung ruft monatlich Fahrradabstellanlagen und
+              Alltagsziele in Karlsruhe und im Umland aus{" "}
               <Link className="kern-link" href="https://www.openstreetmap.org">
                 OpenStreetMap
               </Link>{" "}
-              Fahrrad-Abstellanlagen (amenity=bicycle_parking), monatlich über
-              die Overpass API geholt. Abgedeckt sind Karlsruhe und die
-              Gemeinden im Umland.
+              ab.
             </p>
             <p>
               <strong>Privates Parken</strong> (Zugang <em>private</em>,{" "}
@@ -44,7 +55,7 @@ export default function About() {
                 className="kern-link"
                 href="https://opendatacommons.org/licenses/odbl/"
               >
-                Open Data Commons Open Database License (ODbL)
+                Open Database License (ODbL)
               </Link>
               .
             </p>
@@ -72,7 +83,7 @@ export default function About() {
               . Veröffentlicht unter der Lizenz{" "}
               <Link
                 className="kern-link"
-                href="http://creativecommons.org/licenses/by/4.0/"
+                href="https://creativecommons.org/licenses/by/4.0/"
               >
                 Creative Commons Namensnennung - 4.0 International (CC-BY 4.0)
               </Link>
@@ -82,31 +93,68 @@ export default function About() {
 
           <section className="app-prose" aria-labelledby="method-heading">
             <h2 id="method-heading" className="kern-heading-x-large">
-              Methodik
+              Berechnung der Kennzahlen
             </h2>
             <p>
-              Jede Anlage gehört zu genau einer Region: in Karlsruhe zu einem
-              Stadtteil (admin_level 10) oder Stadtbezirk (admin_level 9), im
-              Umland zu einer Gemeinde (admin_level 8). Diese Ebenen
-              überschneiden sich nicht.
+              Bei überlappenden Grenzen zählt die kleinste Verwaltungseinheit.
+              Jede Anlage gehört damit zu einem Karlsruher Stadtteil oder Bezirk
+              oder zu einer Gemeinde im Umland.
             </p>
             <p>
-              Die Regionen bilden zwei Gruppen:{" "}
-              <strong>Karlsruher Stadtteile</strong> und{" "}
-              <strong>Umland-Gemeinden</strong>. Bewertet und sortiert wird nur
-              innerhalb einer Gruppe. Ein direkter Vergleich zwischen beiden
-              sagt wenig aus.
-            </p>
-            <p>
-              Einwohnerzahlen und Flächen der Karlsruher Stadtteile stammen aus
-              amtlichen Angaben der Stadt, die der Umland-Gemeinden über{" "}
+              Die Einwohnerzahlen der Stadtteile stammen aus Angaben der Stadt
+              Karlsruhe. Für das Umland nutzen wir die Einwohnerzahlen der
+              Gebietsgrenzen in OpenStreetMap, ergänzt aus{" "}
               <Link className="kern-link" href="https://www.wikidata.org">
                 Wikidata
-              </Link>{" "}
-              aus der amtlichen Statistik; deren Fläche wird aus der Geometrie
-              berechnet. Verkehrsknoten wie der Hauptbahnhof heben die
-              Pro-Kopf-Versorgung einer Region stark an und werden auf der
-              Analyse-Seite deshalb getrennt ausgewiesen.
+              </Link>
+              . Die Bezugsjahre können abweichen.
+            </p>
+            <p>
+              <strong>Plätze je 1.000 Einwohner.</strong> Für den CSV-Export
+              teilen wir die Zahl der erfassten Plätze durch die Einwohnerzahl
+              und multiplizieren mit 1.000. Ohne Einwohnerzahl oder bekannte
+              Platzzahl bleibt das Feld leer.
+            </p>
+            <p>
+              <strong>Abdeckung.</strong> Wir vergleichen namentlich erfasste
+              Schulen, Kitas, Geschäfte, Gastronomie, Apotheken, Bahn- und
+              Tramhalte, Sportstätten, Kliniken sowie Kultur- und öffentliche
+              Einrichtungen mit allen erfassten Anlagen. Gleichnamige Ziele
+              derselben Kategorie innerhalb von 100 Metern zählen einmal. Die
+              Suche nach Anlagen reicht über Stadtteilgrenzen hinweg und endet
+              am Rand des Untersuchungsgebiets.
+            </p>
+            <p>
+              <strong>Ortsvergleich.</strong> Der Anteil gibt an, für wie viele
+              Ziele mindestens eine Anlage im gewählten Umkreis erfasst ist.
+              Jedes Ziel zählt einmal. Bei wenigen Zielen kann eine einzelne
+              Anlage den Anteil stark verändern.
+            </p>
+            <p>
+              <strong>Median.</strong> Wir sortieren die Anteile für dieselbe
+              Zielauswahl und denselben Umkreis innerhalb der Stadt oder des
+              Umlands. Der mittlere Wert ist der Median. Bei gerader Anzahl
+              zählt der Mittelwert der beiden mittleren Werte. Orte ohne
+              erfasste Ziele bleiben außen vor.
+            </p>
+            <p>
+              <strong>Entfernung.</strong> Die Messung verwendet die Luftlinie
+              zum Zielpunkt oder zum Mittelpunkt des umschließenden Rechtecks
+              einer Fläche. Gleise, Straßenquerungen und tatsächliche Eingänge
+              können den Weg verändern. Eine Lücke kann auch durch fehlende
+              Kartierung entstehen.
+            </p>
+            <p>
+              <strong>Wetterschutz.</strong> Wir zählen alle erfassten Plätze
+              einer Anlage. Eine teilweise Überdachung fällt ebenso wie eine
+              fehlende Angabe unter „Dach unklar“. Bei Bike+Ride zählt die
+              Kennzeichnung in OpenStreetMap. Nähe zum Bahnhof allein reicht
+              dafür nicht aus.
+            </p>
+            <p>
+              Die Daten enthalten keine Belegungszahlen. Vor einer Entscheidung
+              über zusätzliche Stellplätze lohnt sich eine Zählung zu
+              verschiedenen Tageszeiten, auch abseits der vorhandenen Ständer.
             </p>
           </section>
 

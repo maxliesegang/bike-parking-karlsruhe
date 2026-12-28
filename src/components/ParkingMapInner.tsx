@@ -1,11 +1,15 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useRouter } from "next/router";
 import "maplibre-gl/dist/maplibre-gl.css";
+import {
+  closeMapPopup,
+  KARLSRUHE_CENTER,
+  KARLSRUHE_ZOOM,
+} from "@/lib/map/maplibre";
 import { useMapLibre } from "@/lib/map/useMapLibre";
 import { useJson } from "@/lib/map/useJson";
 import {
   MAP_VIEWS,
-  type MapView,
   VIEW_META,
   addCoverageLayers,
   addParkingLayers,
@@ -16,28 +20,29 @@ import { type MapParking, MAP_DATA_URL } from "@/models/map-parking";
 import { type CoverageGrid, COVERAGE_DATA_URL } from "@/models/coverage";
 
 export default function ParkingMapInner() {
-  const { basePath } = useRouter();
+  const router = useRouter();
+  const { basePath } = router;
   const { containerRef, map } = useMapLibre();
-  const [view, setView] = useState<MapView>("anlagen");
-  // The raster is the largest asset on the page and most visitors never open
-  // its view, so it is fetched the first time that view is selected — and kept.
-  const [coverageRequested, setCoverageRequested] = useState(false);
-
+  const view = MAP_VIEWS.find((v) => v === router.query.ansicht) ?? "anlagen";
   const { data: parkings, failed } = useJson<MapParking[]>(
     `${basePath}${MAP_DATA_URL}`,
     true,
   );
 
-  const { data: coverage } = useJson<CoverageGrid>(
+  const { data: coverage, failed: coverageFailed } = useJson<CoverageGrid>(
     `${basePath}${COVERAGE_DATA_URL}`,
-    coverageRequested,
+    view === "erreichbarkeit",
   );
 
   useEffect(() => {
     if (!map || !parkings) return;
     addParkingLayers(map, parkings);
-    if (coverage) addCoverageLayers(map, coverage);
-    setActiveView(map, view);
+    if (coverage) addCoverageLayers(map, coverage, parkings);
+    closeMapPopup(map);
+    setActiveView(
+      map,
+      view === "erreichbarkeit" && !coverage ? "anlagen" : view,
+    );
   }, [map, parkings, coverage, view]);
 
   if (failed) {
@@ -72,7 +77,6 @@ export default function ParkingMapInner() {
   return (
     <div className="app-map">
       <fieldset className="app-filter" aria-label="Kartenansicht">
-        <span className="app-filter__label">Ansicht</span>
         {MAP_VIEWS.map((option) => (
           <button
             key={option}
@@ -80,8 +84,11 @@ export default function ParkingMapInner() {
             className="app-chip"
             aria-pressed={view === option}
             onClick={() => {
-              setView(option);
-              if (option === "erreichbarkeit") setCoverageRequested(true);
+              void router.replace(
+                { pathname: router.pathname, query: { ansicht: option } },
+                undefined,
+                { shallow: true, scroll: false },
+              );
             }}
           >
             {VIEW_META[option].label}
@@ -90,17 +97,40 @@ export default function ParkingMapInner() {
       </fieldset>
 
       <p className="app-muted app-footnote" aria-live="polite">
-        {meta.hint}
-        {waitingForCoverage && " Das Raster wird geladen …"}
+        {waitingForCoverage
+          ? coverageFailed
+            ? "Das Raster konnte nicht geladen werden. Die Karte zeigt die Anlagen."
+            : "Das Entfernungsraster wird geladen …"
+          : meta.hint}
       </p>
 
       <div className="app-map-frame">
         <div ref={containerRef} className="app-map-canvas" />
       </div>
 
-      {meta.legend && (
+      {!waitingForCoverage && meta.legend && (
         <MapLegend stops={meta.legend} caption={meta.legendCaption} />
       )}
+      <div>
+        <button
+          type="button"
+          className="app-chip"
+          disabled={!map}
+          onClick={() => {
+            if (map) {
+              closeMapPopup(map);
+              map.jumpTo({
+                center: KARLSRUHE_CENTER,
+                zoom: KARLSRUHE_ZOOM,
+                bearing: 0,
+                pitch: 0,
+              });
+            }
+          }}
+        >
+          Kartenausschnitt zurücksetzen
+        </button>
+      </div>
     </div>
   );
 }

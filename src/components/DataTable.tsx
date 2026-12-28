@@ -8,17 +8,19 @@ import {
   useMemo,
   type ReactNode,
   type CSSProperties,
-  type KeyboardEvent,
 } from "react";
 
+import { downloadCsv } from "@/lib/csv";
 type ColumnType = "text" | "number" | "date" | "boolean" | "link" | "bar";
 
 // A column keyed to a field of the row type `T`, so column keys are checked
 // against the data shape and the call sites need no casts.
 export interface Column<T> {
   key: keyof T & string;
+  render?: (row: T) => ReactNode;
   label: string;
   type: ColumnType;
+  barMax?: number;
   /** Value to sort by, where the cell shows something else (e.g. an ISO date
    *  rendered as „12.02.2026“ or „nie“). Falls back to the cell value. */
   sortValue?: (row: T) => number | string | null;
@@ -29,10 +31,8 @@ interface DataTableProps<T> {
   columns: Column<T>[];
   id: string;
   ariaLabel: string;
-  /** Makes rows selectable; called with the row the reader picked. */
-  onRowSelect?: (row: T) => void;
-  /** Which row is currently picked, so it can be marked in the table. */
-  isRowSelected?: (row: T) => boolean;
+  csvName?: string;
+  csvExtra?: (row: T) => Record<string, string | number>;
 }
 
 /** Rows above this get a filter field and a scroll box with a pinned header. */
@@ -178,13 +178,14 @@ export default function DataTable<T extends object>({
   columns,
   id,
   ariaLabel,
-  onRowSelect,
-  isRowSelected,
+  csvName,
+  csvExtra,
 }: DataTableProps<T>) {
   const [orderBy, setOrderBy] = useState("");
   const [order, setOrder] = useState<"asc" | "desc">("asc");
   const [query, setQuery] = useState("");
   const filterId = useId();
+  const [limit, setLimit] = useState(60);
 
   const isNumeric = (type: ColumnType) => type === "number" || type === "bar";
 
@@ -192,6 +193,8 @@ export default function DataTable<T extends object>({
   // chose — which is itself information (worst-first, largest-first), and
   // otherwise unrecoverable without a reload.
   const handleSort = (column: Column<T>) => {
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+    setLimit(60);
     if (orderBy !== column.key) {
       setOrderBy(column.key);
       // Figures are read largest-first; names are read A–Z.
@@ -250,10 +253,12 @@ export default function DataTable<T extends object>({
     const maxima: Record<string, number> = {};
     for (const col of columns) {
       if (col.type !== "bar") continue;
-      maxima[col.key] = data.reduce((max, row) => {
-        const v = (row as Record<string, unknown>)[col.key];
-        return typeof v === "number" && v > max ? v : max;
-      }, 0);
+      maxima[col.key] =
+        col.barMax ??
+        data.reduce((max, row) => {
+          const v = (row as Record<string, unknown>)[col.key];
+          return typeof v === "number" && v > max ? v : max;
+        }, 0);
     }
     return maxima;
   }, [columns, data]);
@@ -263,7 +268,7 @@ export default function DataTable<T extends object>({
     ref: scrollRef,
     edges,
     measure,
-  } = useOverflowEdges(isLong, [sortedData]);
+  } = useOverflowEdges(isLong, [sortedData, limit]);
 
   return (
     <div className="app-table-frame" data-overflow={edges}>
@@ -278,8 +283,16 @@ export default function DataTable<T extends object>({
               className="kern-form-input__input"
               type="search"
               value={query}
-              placeholder="Filtern, z. B. Region"
-              onChange={(event) => setQuery(event.target.value)}
+              placeholder={
+                id === "supply" || id === "rides"
+                  ? "Ort suchen"
+                  : "Tabelle durchsuchen"
+              }
+              onChange={(event) => {
+                if (scrollRef.current) scrollRef.current.scrollTop = 0;
+                setLimit(60);
+                setQuery(event.target.value);
+              }}
             />
           </div>
         ) : (
@@ -292,8 +305,30 @@ export default function DataTable<T extends object>({
             `${sortedData.length.toLocaleString("de-DE")} von ${data.length.toLocaleString("de-DE")} Einträgen · `}
           {sortedColumn
             ? `sortiert nach ${sortedColumn.label}, ${order === "asc" ? "aufsteigend" : "absteigend"}`
-            : "Ausgangsreihenfolge"}
+            : "Nach Spalte sortieren ↕"}
         </span>
+        {csvName && (
+          <button
+            type="button"
+            className="app-chip"
+            disabled={!sortedData.length}
+            onClick={() =>
+              downloadCsv(csvName, [
+                [
+                  ...columns.map((c) => c.label),
+                  ...Object.keys(csvExtra?.(sortedData[0]) ?? {}),
+                ],
+                ...sortedData.map((row) => [
+                  ...columns.map((c) => row[c.key]),
+                  ...Object.values(csvExtra?.(row) ?? {}),
+                ]),
+              ])
+            }
+            aria-label={`${ariaLabel} als CSV herunterladen`}
+          >
+            CSV herunterladen
+          </button>
+        )}
       </div>
       <section
         ref={scrollRef}
@@ -342,49 +377,36 @@ export default function DataTable<T extends object>({
             </tr>
           </thead>
           <tbody className="kern-table__body">
-            {sortedData.map((item, index) => {
-              const selected = isRowSelected?.(item) ?? false;
-              return (
-                <tr
-                  className={`kern-table__row ${onRowSelect ? "app-table-row--selectable" : ""} ${selected ? "app-table-row--selected" : ""}`}
-                  // biome-ignore lint/suspicious/noArrayIndexKey: generic rows carry no stable id
-                  key={index}
-                  // A row is only interactive where the page wired up a
-                  // handler; otherwise it stays a plain table row for keyboard
-                  // and screen-reader users.
-                  {...(onRowSelect
-                    ? {
-                        tabIndex: 0,
-                        "aria-selected": selected,
-                        onClick: () => onRowSelect(item),
-                        onKeyDown: (
-                          event: KeyboardEvent<HTMLTableRowElement>,
-                        ) => {
-                          if (event.key !== "Enter" && event.key !== " ")
-                            return;
-                          event.preventDefault();
-                          onRowSelect(item);
-                        },
-                      }
-                    : {})}
-                >
-                  {columns.map((col) => (
-                    <td
-                      className={`kern-table__cell ${isNumeric(col.type) ? "kern-table__cell--numeric" : ""}`}
-                      key={col.key}
-                    >
-                      {renderCellContent(
-                        item[col.key],
-                        col.type,
-                        barMax[col.key],
-                      )}
-                    </td>
-                  ))}
-                </tr>
-              );
-            })}
+            {sortedData.slice(0, limit).map((item, index) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: generic rows carry no stable id
+              <tr className="kern-table__row" key={index}>
+                {columns.map((col) => (
+                  <td
+                    className={`kern-table__cell ${isNumeric(col.type) ? "kern-table__cell--numeric" : ""}`}
+                    key={col.key}
+                  >
+                    {col.render
+                      ? col.render(item)
+                      : renderCellContent(
+                          item[col.key],
+                          col.type,
+                          barMax[col.key],
+                        )}
+                  </td>
+                ))}
+              </tr>
+            ))}
           </tbody>
         </table>
+        {sortedData.length > limit && (
+          <button
+            type="button"
+            className="app-chip app-more"
+            onClick={() => setLimit(limit + 60)}
+          >
+            Weitere Einträge anzeigen ({limit} von {sortedData.length})
+          </button>
+        )}
       </section>
       {sortedData.length === 0 && (
         <p className="app-table-empty">

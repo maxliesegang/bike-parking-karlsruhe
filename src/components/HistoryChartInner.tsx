@@ -160,12 +160,12 @@ function StackedAreaChart({
           dataKey="date"
           ticks={ticks}
           tickFormatter={(date: string) => date.slice(0, 4)}
-          tick={{ fontSize: 12 }}
+          tick={{ fontSize: 12, fill: "var(--app-text-muted)" }}
           tickLine={false}
           stroke="var(--app-grid-line)"
         />
         <YAxis
-          tick={{ fontSize: 12 }}
+          tick={{ fontSize: 12, fill: "var(--app-text-muted)" }}
           tickLine={false}
           axisLine={false}
           width={56}
@@ -180,6 +180,7 @@ function StackedAreaChart({
           iconType="square"
         />
         <Area
+          isAnimationActive={false}
           type="monotone"
           dataKey={cityKey}
           name="Karlsruhe (Stadt)"
@@ -191,6 +192,7 @@ function StackedAreaChart({
           connectNulls
         />
         <Area
+          isAnimationActive={false}
           type="monotone"
           dataKey={umlandKey}
           name="Umland"
@@ -213,13 +215,13 @@ function YearlyGrowthChart({ years }: { years: HistoryYear[] }) {
         <CartesianGrid stroke="var(--app-grid-line)" vertical={false} />
         <XAxis
           dataKey="year"
-          tickFormatter={(year: string) => year.slice(2)}
-          tick={{ fontSize: 12 }}
+          minTickGap={12}
+          tick={{ fontSize: 12, fill: "var(--app-text-muted)" }}
           tickLine={false}
           stroke="var(--app-grid-line)"
         />
         <YAxis
-          tick={{ fontSize: 12 }}
+          tick={{ fontSize: 12, fill: "var(--app-text-muted)" }}
           tickLine={false}
           axisLine={false}
           width={56}
@@ -234,12 +236,14 @@ function YearlyGrowthChart({ years }: { years: HistoryYear[] }) {
           iconType="square"
         />
         <Bar
+          isAnimationActive={false}
           dataKey="capacityDeltaCity"
           name="Karlsruhe (Stadt)"
           stackId="1"
           fill={CITY}
         />
         <Bar
+          isAnimationActive={false}
           dataKey="capacityDeltaUmland"
           name="Umland"
           stackId="1"
@@ -261,7 +265,7 @@ export default function HistoryChartInner({ history }: HistoryChartProps) {
     <div className="app-chart-stack">
       <ChartFrame
         title="Stellplätze im Zeitverlauf"
-        subtitle="Gestapelt; die Höhe der Fläche ist die Gesamtkapazität."
+        subtitle="Die obere Linie zeigt die Summe für Stadt und Umland."
       >
         <StackedAreaChart
           points={points}
@@ -274,7 +278,7 @@ export default function HistoryChartInner({ history }: HistoryChartProps) {
       <div className="app-grid app-grid--even">
         <ChartFrame
           title="Anlagen im Zeitverlauf"
-          subtitle="Anzahl erfasster Abstellanlagen, gestapelt."
+          subtitle="Die obere Linie zeigt die Summe für Stadt und Umland."
         >
           <StackedAreaChart
             points={points}
@@ -285,8 +289,8 @@ export default function HistoryChartInner({ history }: HistoryChartProps) {
         </ChartFrame>
 
         <ChartFrame
-          title="Zuwachs an Stellplätzen pro Jahr"
-          subtitle="Veränderung gegenüber dem Stand am Jahresende davor."
+          title="Änderung der erfassten Plätze"
+          subtitle="Änderung seit dem letzten Vorjahreswert, im ersten Jahr seit Beginn der Reihe."
           footnote={
             partialYear
               ? `${partialYear} läuft noch und ist daher unvollständig.`

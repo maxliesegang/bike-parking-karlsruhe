@@ -9,10 +9,7 @@ import type { ExpressionSpecification } from "maplibre-gl";
 //   SUPPLY_RAMP     magnitude — one hue, light→dark, more green = more supply
 //   DISTANCE_RAMP   magnitude — one hue, light→dark, darker = further away,
 //                   in the attention hue so "far" reads as the problem it is
-//   EQUIPMENT_STEPS ordinal — three levels of one hue, light→dark
-//
-// No rainbow, no second hue inside a ramp: the eye reads a single hue's
-// lightness as an ordered quantity, which is what all three of these are.
+//   EQUIPMENT_STEPS categorical roof status
 
 /** One legend entry: the swatch and what it means. */
 export interface LegendStop {
@@ -20,15 +17,8 @@ export interface LegendStop {
   label: string;
 }
 
-/**
- * Everyday spaces per 1.000 residents. Breaks are absolute rather than
- * quantiles of the current selection, so a region keeps its colour when the
- * peer-group filter changes — the peer-relative judgement is the rating badge's
- * job, not the map's. The second break sits at 5, the floor the ratings measure
- * against (`MIN_RATING_BASELINE`), so the colour where "badly supplied" starts
- * is the same on the map as in the table.
- */
-export const SUPPLY_BREAKS = [2, 5, 15, 40] as const;
+// Absolute breaks are stable across peer groups.
+export const SUPPLY_BREAKS = [20, 40, 60, 80] as const;
 export const SUPPLY_RAMP = [
   "#e8f3ec",
   "#c2e0cd",
@@ -39,19 +29,16 @@ export const SUPPLY_RAMP = [
 export const SUPPLY_NO_DATA = "#d8d8dc";
 
 export const SUPPLY_LEGEND: LegendStop[] = [
-  { color: SUPPLY_RAMP[0], label: "unter 2" },
-  { color: SUPPLY_RAMP[1], label: "2–5" },
-  { color: SUPPLY_RAMP[2], label: "5–15" },
-  { color: SUPPLY_RAMP[3], label: "15–40" },
-  { color: SUPPLY_RAMP[4], label: "über 40" },
+  { color: SUPPLY_RAMP[0], label: "unter 20 %" },
+  { color: SUPPLY_RAMP[1], label: "20 bis unter 40 %" },
+  { color: SUPPLY_RAMP[2], label: "40 bis unter 60 %" },
+  { color: SUPPLY_RAMP[3], label: "60 bis unter 80 %" },
+  { color: SUPPLY_RAMP[4], label: "ab 80 %" },
 ];
 
-/** Only added to the legend when a region on the map actually lacks a
- *  population figure — today none does, and a key for a colour that isn't on
- *  the map is noise. */
 export const SUPPLY_NO_DATA_STOP: LegendStop = {
   color: SUPPLY_NO_DATA,
-  label: "keine Einwohnerzahl",
+  label: "kein Vergleichswert",
 };
 
 /**
@@ -99,22 +86,16 @@ export function distanceBin(metres: number): number {
   return bin;
 }
 
-/**
- * Equipment level of a single facility, worst to best. Ordinal, so the steps
- * are one hue and every step clears the map background: the lightest sits at
- * 2,06:1 against white, which is the floor for a mark that has to be seen
- * rather than merely receded into a fill.
- */
 export const EQUIPMENT_STEPS = {
-  simple: "#7cc199",
+  unknown: "#6e7597",
   covered: "#2f8459",
-  secure: "#14452f",
+  open: "#9d4d12",
 } as const;
 
 export const EQUIPMENT_LEGEND: LegendStop[] = [
-  { color: EQUIPMENT_STEPS.simple, label: "einfacher Ständer" },
+  { color: EQUIPMENT_STEPS.unknown, label: "Dach unklar" },
   { color: EQUIPMENT_STEPS.covered, label: "überdacht" },
-  { color: EQUIPMENT_STEPS.secure, label: "abschließbar" },
+  { color: EQUIPMENT_STEPS.open, label: "ohne Dach" },
 ];
 
 /**

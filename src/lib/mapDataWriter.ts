@@ -8,26 +8,23 @@ import type { RegionShapeProperties } from "@/models/region-shape";
 import type { SupplyEntry } from "./osm/regionMetrics";
 import type { DistrictFeature } from "./osmDataFetcher";
 import { simplifyRing } from "./geoUtils";
-import { SECURE_TYPES } from "./osm/labels";
+
 import {
   COVERAGE_DATA_PATH,
   MAP_DATA_PATH,
   REGION_SHAPES_PATH,
 } from "./config";
 
-function equipmentOf(p: OsmBikeParking): MapParking["equipment"] {
-  if (SECURE_TYPES.has(p.type)) return "secure";
-  return p.covered ? "covered" : "simple";
-}
-
 function toMapParking(p: OsmBikeParking): MapParking {
   return {
-    equipment: equipmentOf(p),
+    bikeRide: p.bikeRide,
+    equipment: p.covered ? "covered" : p.uncovered ? "open" : "unknown",
     lat: p.lat,
     lng: p.lng,
     name: p.name,
     type: p.type,
     capacity: p.capacity,
+    capacityTagged: p.capacityTagged,
     region: p.region,
     covered: p.covered,
     fee: p.fee,
@@ -61,7 +58,7 @@ export function writeCoverageData(grid: CoverageGrid): void {
 const SIMPLIFY_TOLERANCE_DEG = 0.0002;
 
 /**
- * Region polygons carrying their supply figures, for the choropleth on
+ * Region polygons, for the choropleth on
  * /analyse. Only regions the supply analysis actually reports are written —
  * `buildRegionInfos` drops AL9 districts that AL10 children fully tile, and a
  * polygon without a row behind it would paint a region the table denies exists.
@@ -79,14 +76,6 @@ export function writeRegionShapes(
       const properties: RegionShapeProperties = {
         name: e.name,
         group: e.group,
-        population: e.population,
-        facilities: e.facilities,
-        capacity: e.capacity,
-        everydayPerThousand: e.everydayPerThousand,
-        hubPercent: e.hubPercent,
-        nearestMedianM: e.nearestMedianM,
-        rating: e.rating,
-        sparselyMapped: e.sparselyMapped,
       };
 
       const geometry: MultiPolygon = {
@@ -109,4 +98,10 @@ export function writeRegionShapes(
 function writeJson(target: string, data: unknown): void {
   fs.mkdirSync(path.dirname(target), { recursive: true });
   fs.writeFileSync(target, JSON.stringify(data));
+}
+
+export function writeTargets(
+  targets: import("./osm/destinations").Destination[],
+) {
+  writeJson(path.join(path.dirname(MAP_DATA_PATH), "targets.json"), targets);
 }

@@ -101,7 +101,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/osm-bike-parking.geojson data/karlsruhe-stadtteile.geojson osm-history.json
+          git add data/osm-destinations.geojson data/osm-bike-parking.geojson data/karlsruhe-stadtteile.geojson osm-history.json
           git commit -m "chore: update OSM bike parking data" || exit 0
           git push
       - name: Upload artifact

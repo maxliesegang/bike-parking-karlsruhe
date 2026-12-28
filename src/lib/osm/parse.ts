@@ -64,6 +64,7 @@ export function parseOsmBikeParking(
         region,
         regionLevel,
         covered: isTrue(tags.covered),
+        uncovered: tags.covered === "no" || tags.covered === "false",
         fee: isTrue(tags.fee),
         access: tags.access || "",
         operator: tags.operator || "",

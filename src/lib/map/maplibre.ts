@@ -18,6 +18,7 @@ export const MAP_ATTRIBUTION =
 // Mirrors --app-accent / --app-attention in globals.css. MapLibre paints on a
 // canvas and cannot read CSS custom properties, so the values are repeated here.
 export const MAP_COLORS = {
+  parking: "#1f5fa8",
   accent: "#305f43",
   attention: "#9d4d12",
   onColor: "#fff",
@@ -69,6 +70,11 @@ export function ensurePointSource<T extends MapPoint>(
   return true;
 }
 
+const popups = new WeakMap<MaplibreMap, Popup>();
+export function closeMapPopup(map: MaplibreMap) {
+  popups.get(map)?.remove();
+}
+
 /**
  * Opens a popup on click and shows the pointer cursor on hover. A single popup
  * instance is reused so clicking around never stacks bubbles on the map, and it
@@ -82,17 +88,11 @@ export function ensurePointSource<T extends MapPoint>(
 export function bindPointPopup<T>(
   map: MaplibreMap,
   layerId: string,
-  render: (properties: T) => string,
+  render: (properties: T, point: { lng: number; lat: number }) => string,
 ): Popup {
-  // `focusAfterOpen` is off because MapLibre focuses the bubble as it opens,
-  // and the browser then scrolls that focus into view — which yanks the page
-  // whenever a popup is opened from somewhere else, e.g. a table row picking a
-  // facility. The popups carry plain text and no controls, so nothing is lost.
-  const popup = new Popup({
-    closeOnClick: true,
-    focusAfterOpen: false,
-  });
-
+  const popup =
+    popups.get(map) ?? new Popup({ closeOnClick: true, focusAfterOpen: false });
+  popups.set(map, popup);
   map.on("click", layerId, (event) => {
     const feature = event.features?.[0];
     if (!feature) return;
@@ -102,7 +102,7 @@ export function bindPointPopup<T>(
         : event.lngLat;
     popup
       .setLngLat(anchor)
-      .setHTML(render(feature.properties as T))
+      .setHTML(render(feature.properties as T, event.lngLat))
       .addTo(map);
   });
 

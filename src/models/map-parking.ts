@@ -11,14 +11,13 @@ export interface MapParking {
   name: string;
   type: string;
   capacity: number;
+  capacityTagged: boolean;
   region: string;
   covered: boolean;
   fee: boolean;
   access: string;
   operator: string;
   note: string;
-  // Equipment level, worst to best — what the „Ausstattung“ map view colours
-  // by. Derived from type and `covered` at build time so the map layer stays a
-  // plain lookup on one property.
-  equipment: "simple" | "covered" | "secure";
+  bikeRide: boolean;
+  equipment: "unknown" | "covered" | "open";
 }

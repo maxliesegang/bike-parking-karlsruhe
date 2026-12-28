@@ -12,23 +12,21 @@ export function useJson<T>(url: string, enabled: boolean) {
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    if (!enabled) return;
-    let active = true;
-    fetch(url)
+    if (!enabled || data !== null) return;
+    const controller = new AbortController();
+    setFailed(false);
+    fetch(url, { signal: controller.signal })
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();
       })
       .then((json: T) => {
-        if (active) setData(json);
+        if (!controller.signal.aborted) setData(json);
       })
       .catch(() => {
-        if (active) setFailed(true);
+        if (!controller.signal.aborted) setFailed(true);
       });
-    return () => {
-      active = false;
-    };
-  }, [url, enabled]);
-
+    return () => controller.abort();
+  }, [url, enabled, data]);
   return { data, failed };
 }

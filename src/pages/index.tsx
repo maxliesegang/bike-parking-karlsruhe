@@ -1,147 +1,101 @@
-import { useState } from "react";
-import type { GetStaticProps } from "next";
 import Head from "next/head";
-import { getOsmData } from "@/lib/osmDataCache";
-import { writeCoverageData, writeMapData } from "@/lib/mapDataWriter";
-import { buildCoverageGrid } from "@/lib/osm/coverage";
-import {
-  generateOverviewStats,
-  generateTopFacilities,
-  type OverviewStats,
-  type TopFacility,
-} from "@/lib/osm/analytics";
-import { StatCard } from "@/components/StatCard";
+import Link from "next/link";
+import { useRouter } from "next/router";
+import { useEffect } from "react";
 import { PageHeader } from "@/components/PageHeader";
-import { SectionHeader } from "@/components/SectionHeader";
-import ParkingMap from "@/components/ParkingMap";
-import TopFacilitiesMap from "@/components/TopFacilitiesMap";
-import DataTable, { type Column } from "@/components/DataTable";
 
-interface HomeProps {
-  stats: OverviewStats;
-  topFacilities: TopFacility[];
-}
-
-const topColumns: Column<TopFacility>[] = [
-  { key: "rank", label: "#", type: "number" },
-  { key: "name", label: "Standort", type: "text" },
-  { key: "type", label: "Art", type: "text" },
-  { key: "covered", label: "Überdacht", type: "boolean" },
-  { key: "capacity", label: "Stellplätze", type: "bar" },
+const topics = [
+  {
+    title: "Entfernungskarte",
+    href: "/karte?ansicht=erreichbarkeit",
+    text: "Wie weit ist es von hier zur nächsten Anlage?",
+    icon: "M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2z M9 3v16 M15 5v16",
+  },
+  {
+    title: "Lücken finden",
+    href: "/standorte",
+    text: "Wo fehlt ein Fahrradständer vor der Schule oder beim Bäcker?",
+    icon: "M19 10c0 5-7 12-7 12S5 15 5 10a7 7 0 1 1 14 0 M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
+  },
+  {
+    title: "Eine Anlage für mehrere Ziele",
+    href: "/standorte?modus=einzige",
+    text: "Welche Ziele haben denselben Fahrradständer als einzige Option?",
+    icon: "M10 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0 M12 10V6 M10 13l-5 4 M14 13l5 4 M10 4a2 2 0 1 0 4 0 2 2 0 1 0-4 0 M2 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0 M18 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0",
+  },
+  {
+    title: "Ortsvergleich",
+    href: "/analyse",
+    text: "In welchen Stadtteilen haben Schulen, Geschäfte oder Haltestellen eine Anlage in der Nähe?",
+    icon: "M3 3v18h18 M7 16v-6 M12 16V4 M17 16V8",
+  },
+  {
+    title: "Bike+Ride",
+    href: "/karte?ansicht=ride",
+    text: "Wo kann ich mein Rad abstellen und in Bus oder Bahn umsteigen?",
+    icon: "M5 6q0-3 3-3h8q3 0 3 3v10q0 2-2 2H7q-2 0-2-2z M5 11h14 M12 3v8 M8 15h.5 M16 15h-.5 M8 18l-3 3 M16 18l3 3",
+  },
+  {
+    title: "Anlagen vor Ort",
+    href: "/karte?ansicht=anlagen",
+    text: "Wie viele Plätze gibt es und wer darf sie nutzen?",
+    icon: "M3 3h18v18H3z M9 17V7h4a3 3 0 0 1 0 6H9",
+  },
 ];
 
-export default function Home({ stats, topFacilities }: HomeProps) {
-  // The table row a reader picked; the side map zooms to it. Clicking the same
-  // row again lets go, so the map returns to the whole list.
-  const [selected, setSelected] = useState<TopFacility | null>(null);
-
+export default function Home() {
+  const router = useRouter();
+  // Preserve previously shared links to the old landing page's filters.
+  useEffect(() => {
+    if (
+      router.isReady &&
+      ["ort", "art", "radius", "ziel", "luecken"].some((k) => k in router.query)
+    )
+      void router.replace({ pathname: "/standorte", query: router.query });
+  }, [router]);
   return (
     <>
       <Head>
         <title>Fahrradparken Karlsruhe</title>
         <meta
           name="description"
-          content="Fahrrad-Abstellanlagen in Karlsruhe und Umgebung, ausgewertet aus OpenStreetMap."
+          content="Fahrradstellplätze in Karlsruhe und im Umland. Karten, Standortsuche und Vergleich der Stadtteile."
         />
-        <link rel="icon" href="/favicon.ico" />
       </Head>
-
       <div className="app-page">
         <PageHeader
-          eyebrow="Karlsruhe und Umland"
+          eyebrow="Karten und Analysen"
           title="Fahrradparken in Karlsruhe"
-        >
-          Öffentliche Fahrrad-Abstellplätze in Karlsruhe und im Umland,
-          ausgewertet aus OpenStreetMap.
-        </PageHeader>
-
-        <section className="app-grid app-grid--stats" aria-label="Kennzahlen">
-          {/* Karlsruhe and the Umland share a card each, rather than one card
-              per pair: the city figure only means something next to the total,
-              and the two spare slots buy two readings the page didn't have. */}
-          <StatCard
-            label="Erfasste Anlagen"
-            value={stats.totalFacilities.toLocaleString("de-DE")}
-            sub={`davon ${stats.karlsruheFacilities.toLocaleString("de-DE")} in Karlsruhe`}
-          />
-          <StatCard
-            label="Stellplätze gesamt"
-            value={stats.totalCapacity.toLocaleString("de-DE")}
-            sub={`davon ${stats.karlsruheCapacity.toLocaleString("de-DE")} in Karlsruhe`}
-          />
-          <StatCard
-            label="Überdacht"
-            value={`${stats.coveredPercent.toLocaleString("de-DE")} %`}
-            sub="der erfassten Anlagen"
-          />
-          <StatCard
-            label="Ø Stellplätze pro Anlage"
-            value={stats.avgCapacity.toLocaleString("de-DE")}
-            sub={`in ${stats.regionsCovered.toLocaleString("de-DE")} Regionen`}
-          />
-        </section>
-
-        <section className="app-section" aria-labelledby="map-heading">
-          <SectionHeader id="map-heading" title="Karte">
-            Wo Anlagen stehen, wo keine sind und wie sie ausgestattet sind.
-          </SectionHeader>
-          <ParkingMap />
-        </section>
-
-        <section className="app-section" aria-labelledby="top-heading">
-          <SectionHeader id="top-heading" title="Größte Anlagen">
-            Verkehrsknoten wie der Hauptbahnhof bündeln viele Stellplätze. In
-            der Analyse zählen sie deshalb getrennt.
-          </SectionHeader>
-          <div className="app-grid app-grid--two">
-            <DataTable
-              data={topFacilities}
-              columns={topColumns}
-              id="topFacilities"
-              ariaLabel="Größte Anlagen"
-              onRowSelect={(row) =>
-                setSelected((current) =>
-                  current?.rank === row.rank ? null : row,
-                )
-              }
-              isRowSelected={(row) => row.rank === selected?.rank}
-            />
-            <aside
-              className="app-map-side"
-              aria-label="Lage der größten Anlagen"
+        />
+        <nav aria-label="Karten und Analysen" className="app-topics">
+          {topics.map((item) => (
+            <Link
+              className="kern-card app-topic"
+              key={item.title}
+              href={item.href}
             >
-              <p className="app-card-subtitle app-legend">
-                <span className="app-legend__dot" aria-hidden="true" />
-                Die Nummern entsprechen der Tabelle. Ein Klick auf eine Zeile
-                zoomt hierher.
-              </p>
-              <div className="app-map-frame">
-                <TopFacilitiesMap
-                  facilities={topFacilities}
-                  selected={selected}
-                />
-              </div>
-            </aside>
-          </div>
-        </section>
+              <svg
+                width="32"
+                height="32"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d={item.icon} />
+              </svg>
+              <span>
+                <strong>{item.title}</strong>
+                <span>{item.text}</span>
+              </span>
+              <span aria-hidden="true">→</span>
+            </Link>
+          ))}
+        </nav>
       </div>
     </>
   );
 }
-
-export const getStaticProps: GetStaticProps<HomeProps> = async () => {
-  const { parkings, districts } = getOsmData();
-
-  // Emit the slim point set as a static asset the client map fetches async,
-  // keeping the multi-thousand-point array out of this page's static props.
-  // The walking-distance raster rides along for the same reason.
-  writeMapData(parkings);
-  writeCoverageData(buildCoverageGrid(parkings, districts));
-
-  return {
-    props: {
-      stats: generateOverviewStats(parkings),
-      topFacilities: generateTopFacilities(parkings, 20),
-    },
-  };
-};

@@ -85,9 +85,9 @@ class PointIndex {
 
   /**
    * Distance in metres to the nearest facility, capped at `MAX_DISTANCE_M`.
-   * Rings are searched outward; the search stops one ring after the first hit,
-   * because a point in the next ring out can still be closer than one sitting
-   * in the far corner of the current one.
+   * A closer facility may still be several rings away. Stop only when
+   * the closest possible unvisited bucket is farther than the best hit.
+   * Allow 2% for longitude scale variation across the study area.
    */
   nearestM(lng: number, lat: number): number {
     const cx = Math.floor((lng - this.minLng) / this.bucketLng);
@@ -95,10 +95,9 @@ class PointIndex {
     const maxRing = Math.ceil(MAX_DISTANCE_M / BUCKET_M) + 1;
 
     let nearest = MAX_DISTANCE_M;
-    let foundAtRing = -1;
 
     for (let ring = 0; ring <= maxRing; ring++) {
-      if (foundAtRing >= 0 && ring > foundAtRing + 1) break;
+      if ((ring - 1) * BUCKET_M * 0.98 > nearest) break;
 
       for (let x = cx - ring; x <= cx + ring; x++) {
         for (let y = cy - ring; y <= cy + ring; y++) {
@@ -117,7 +116,6 @@ class PointIndex {
             const d = distanceM(lng, lat, p.lng, p.lat);
             if (d < nearest) {
               nearest = d;
-              if (foundAtRing < 0) foundAtRing = ring;
             }
           }
         }

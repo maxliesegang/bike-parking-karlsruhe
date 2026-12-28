@@ -1,19 +1,38 @@
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 
 const navItems = [
   { href: "/", label: "Übersicht" },
-  { href: "/analyse", label: "Analyse" },
-  { href: "/vergleich", label: "Vergleich" },
-  { href: "/progress", label: "Entwicklung" },
-  { href: "/about", label: "Über die Daten" },
+  { href: "/karte", label: "Karte" },
+  { href: "/standorte", label: "Standortsuche" },
+  { href: "/analyse", label: "Ortsvergleich" },
+  { href: "/about", label: "Daten" },
 ];
 
 export default function Layout({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  const menuButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!mobileOpen) return;
+    function close() {
+      setMobileOpen(false);
+    }
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        close();
+        menuButton.current?.focus();
+      }
+    }
+    router.events.on("routeChangeStart", close);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      router.events.off("routeChangeStart", close);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [mobileOpen, router.events]);
   const isActive = (href: string) =>
     href === "/" ? router.pathname === href : router.pathname.startsWith(href);
 
@@ -25,7 +44,12 @@ export default function Layout({ children }: { children: ReactNode }) {
       <header className="app-topbar">
         <div className="kern-container app-topbar__inner">
           <div className="app-brand-row">
-            <Link className="app-brand" href="/" aria-label="Zur Übersicht">
+            <Link
+              className="app-brand"
+              href="/"
+              onClick={() => setMobileOpen(false)}
+              aria-label="Zur Übersicht"
+            >
               <span className="app-brand__mark" aria-hidden="true">
                 P
               </span>
@@ -33,14 +57,13 @@ export default function Layout({ children }: { children: ReactNode }) {
                 <span className="app-brand__title">
                   Fahrradparken Karlsruhe
                 </span>
-                <span className="app-brand__meta">
-                  OSM-Auswertung und Datenvergleich
-                </span>
+                <span className="app-brand__meta">Karlsruhe und Umland</span>
               </span>
             </Link>
             <button
               className="kern-btn kern-btn--secondary app-nav-toggle"
               type="button"
+              ref={menuButton}
               aria-controls="app-navigation"
               aria-expanded={mobileOpen}
               onClick={() => setMobileOpen((prev) => !prev)}
@@ -77,8 +100,14 @@ export default function Layout({ children }: { children: ReactNode }) {
       <footer className="app-footer">
         <div className="kern-container app-footer__content">
           <span className="app-footnote">
-            Datenbasis: OpenStreetMap und Offene Daten Karlsruhe
+            © OpenStreetMap-Mitwirkende · Stadt Karlsruhe
           </span>
+          <Link className="kern-link kern-link--x-small" href="/progress">
+            Zeitreihe
+          </Link>
+          <Link className="kern-link kern-link--x-small" href="/vergleich">
+            Quellenvergleich
+          </Link>
           <Link className="kern-link kern-link--x-small" href="/about">
             Über die Daten
           </Link>

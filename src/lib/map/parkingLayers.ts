@@ -1,25 +1,9 @@
-// The three readings of the same parking data on the home map.
-//
-// One map, three questions — because the point map answers only the first of
-// them well:
-//
-//   Anlagen        where are the facilities?      clustered points
-//   Erreichbarkeit where is there none?           walking-distance raster
-//   Ausstattung    what kind of parking is it?    points by equipment level
-//
-// "Erreichbarkeit" comes second because it is the reading the point map cannot
-// give at all: absence has no dot to draw, so on a point map an unserved
-// neighbourhood and an unmapped one look identical — empty.
-//
-// Every layer of every view is added once, up front, and views switch by
-// toggling `visibility`. Re-adding layers on each switch would re-parse the
-// point set and drop the click handlers bound to them.
-
+// Layers are added once. Roof and Bike+Ride views share the unclustered points.
+import { distanceM } from "../geoUtils";
 import type { Map as MaplibreMap } from "maplibre-gl";
 import type { MapParking } from "@/models/map-parking";
 import { type CoverageGrid, DISTANCE_UNIT_M } from "@/models/coverage";
 import {
-  DISTANCE_LABELS,
   DISTANCE_LEGEND,
   DISTANCE_RAMP,
   EQUIPMENT_LEGEND,
@@ -38,7 +22,12 @@ import {
   popupHtml,
 } from "./maplibre";
 
-export const MAP_VIEWS = ["anlagen", "erreichbarkeit", "ausstattung"] as const;
+export const MAP_VIEWS = [
+  "anlagen",
+  "ausstattung",
+  "ride",
+  "erreichbarkeit",
+] as const;
 
 export type MapView = (typeof MAP_VIEWS)[number];
 
@@ -53,21 +42,27 @@ interface ViewMeta {
 export const VIEW_META: Record<MapView, ViewMeta> = {
   anlagen: {
     label: "Anlagen",
-    hint: "Jeder Punkt ist eine Anlage; beim Herauszoomen werden sie gruppiert. Klick für Details.",
+    hint: "Ein Punkt steht für eine Anlage. Beim Herauszoomen zeigt die Zahl im Kreis, wie viele Anlagen dort liegen.",
     legend: null,
     legendCaption: "",
   },
+  ride: {
+    label: "Bike+Ride",
+    hint: "Nur markierte Umsteigeanlagen. Die Farbe zeigt das Dach, die Größe die erfasste Platzzahl.",
+    legend: EQUIPMENT_LEGEND,
+    legendCaption: "Überdachung",
+  },
   erreichbarkeit: {
-    label: "Erreichbarkeit",
-    hint: "Wie weit ist es von hier zum nächsten Abstellplatz? Luftlinie, im 50-Meter-Raster. Wald und Feld sind mitgerastert, dort fehlt nichts.",
+    label: "Entfernung",
+    hint: "Punkt auf der Karte wählen, um die Luftlinie zur nächsten Anlage zu messen. Die Farben zeigen das 50-Meter-Raster.",
     legend: DISTANCE_LEGEND,
     legendCaption: "Entfernung zur nächsten Anlage",
   },
   ausstattung: {
-    label: "Ausstattung",
-    hint: "Überdacht oder abschließbar? Abschließbar sind Boxen, Schuppen, Gebäude und Doppelstockparker. Die Punktgröße zeigt die Stellplätze; fehlt die Angabe, bleibt der Punkt klein.",
+    label: "Überdachung",
+    hint: "Je größer der Punkt, desto mehr Plätze sind erfasst. Kleine Punkte können auch Anlagen ohne Platzzahl sein.",
     legend: EQUIPMENT_LEGEND,
-    legendCaption: "Ausstattung",
+    legendCaption: "Überdachung",
   },
 };
 
@@ -88,18 +83,36 @@ const LAYERS_BY_VIEW: Record<MapView, string[]> = {
   anlagen: [CLUSTER_LAYER, CLUSTER_COUNT_LAYER, POINT_LAYER],
   erreichbarkeit: [COVERAGE_LAYER, COVERAGE_POINT_LAYER],
   ausstattung: [EQUIPMENT_LAYER],
+  ride: [EQUIPMENT_LAYER],
 };
 
 const ALL_LAYERS = Object.values(LAYERS_BY_VIEW).flat();
 
 function parkingPopup(p: MapParking): string {
   const headline = [p.type];
-  if (p.capacity > 0) headline.push(`${p.capacity} Stellplätze`);
+  headline.push(
+    p.capacityTagged ? `${p.capacity} Stellplätze` : "Platzzahl fehlt",
+  );
 
   const properties: string[] = [];
-  if (p.covered) properties.push("überdacht");
+  properties.push(
+    p.covered
+      ? "überdacht"
+      : p.equipment === "open"
+        ? "ohne Dach"
+        : "Dach unklar",
+  );
+  if (p.bikeRide) properties.push("Bike+Ride");
   if (p.fee) properties.push("kostenpflichtig");
-  if (p.access) properties.push(`Zugang: ${p.access}`);
+  const access: Record<string, string> = {
+    yes: "allgemein zugänglich",
+    permissive: "Zugang geduldet",
+    customers: "nur für Kundschaft",
+    permit: "nur mit Genehmigung",
+  };
+  properties.push(
+    p.access ? (access[p.access] ?? `Zugang: ${p.access}`) : "Zugang unklar",
+  );
 
   return popupHtml([
     `<strong>${escapeHtml(p.name || "Fahrrad-Abstellanlage")}</strong>`,
@@ -121,8 +134,8 @@ export function addParkingLayers(
   map: MaplibreMap,
   parkings: MapParking[],
 ): void {
-  if (!ensurePointSource(map, CLUSTER_SOURCE, parkings, { cluster: true }))
-    return;
+  if (map.getSource(CLUSTER_SOURCE)) return;
+  ensurePointSource(map, CLUSTER_SOURCE, parkings, { cluster: true });
   ensurePointSource(map, FLAT_SOURCE, parkings);
 
   map.addLayer({
@@ -173,11 +186,11 @@ export function addParkingLayers(
       "circle-color": [
         "match",
         ["get", "equipment"],
-        "secure",
-        EQUIPMENT_STEPS.secure,
+        "open",
+        EQUIPMENT_STEPS.open,
         "covered",
         EQUIPMENT_STEPS.covered,
-        EQUIPMENT_STEPS.simple,
+        EQUIPMENT_STEPS.unknown,
       ],
       // Radius carries capacity, colour carries equipment — the two questions
       // a reader has about a facility, without a second map.
@@ -201,12 +214,8 @@ export function addParkingLayers(
   bindClusterZoom(map, CLUSTER_LAYER, CLUSTER_SOURCE);
 }
 
-/** What a drawn strip carries: its colour bin, and the distance range the
- *  cells inside it actually measured. */
 interface CoverageStrip {
   bin: number;
-  minM: number;
-  maxM: number;
 }
 
 /**
@@ -257,14 +266,12 @@ function coverageFeatures(
       const bin = distanceBin(metres);
 
       if (strip && strip.bin === bin) {
-        strip.minM = Math.min(strip.minM, metres);
-        strip.maxM = Math.max(strip.maxM, metres);
         return;
       }
 
       flush(offset);
       startY = offset;
-      strip = { bin, minM: metres, maxM: metres };
+      strip = { bin };
     });
 
     flush(run.d.length);
@@ -278,7 +285,11 @@ function coverageFeatures(
  * that produce it — without them the raster is an abstraction the reader has no
  * way to check.
  */
-export function addCoverageLayers(map: MaplibreMap, grid: CoverageGrid): void {
+export function addCoverageLayers(
+  map: MaplibreMap,
+  grid: CoverageGrid,
+  parkings: MapParking[],
+): void {
   if (map.getSource(COVERAGE_SOURCE)) return;
 
   map.addSource(COVERAGE_SOURCE, {
@@ -286,18 +297,22 @@ export function addCoverageLayers(map: MaplibreMap, grid: CoverageGrid): void {
     data: coverageFeatures(grid),
   });
 
-  map.addLayer({
-    id: COVERAGE_LAYER,
-    type: "fill",
-    source: COVERAGE_SOURCE,
-    layout: { visibility: "none" },
-    paint: {
-      "fill-color": binExpression("bin", DISTANCE_RAMP),
-      // Translucent so streets and place names stay legible underneath: the
-      // raster is only readable against the geography it covers.
-      "fill-opacity": 0.62,
+  map.addLayer(
+    {
+      id: COVERAGE_LAYER,
+      type: "fill",
+      source: COVERAGE_SOURCE,
+      layout: { visibility: "none" },
+      paint: {
+        "fill-antialias": false,
+        "fill-color": binExpression("bin", DISTANCE_RAMP),
+        // Translucent so streets and place names stay legible underneath: the
+        // raster is only readable against the geography it covers.
+        "fill-opacity": 0.55,
+      },
     },
-  });
+    map.getStyle().layers.find((layer) => layer.type === "symbol")?.id,
+  );
 
   map.addLayer({
     id: COVERAGE_POINT_LAYER,
@@ -311,25 +326,36 @@ export function addCoverageLayers(map: MaplibreMap, grid: CoverageGrid): void {
     },
   });
 
-  // A strip can span several cells, so the popup reports the range it covers
-  // rather than inventing a single figure for all of them.
-  bindPointPopup<CoverageStrip>(map, COVERAGE_LAYER, (strip) =>
-    popupHtml([
-      "<strong>Nächste Abstellanlage</strong>",
-      strip.minM >= grid.maxDistanceM
-        ? `über ${(grid.maxDistanceM / 1000).toLocaleString("de-DE")} km Luftlinie`
-        : strip.minM === strip.maxM
-          ? `rund ${strip.minM.toLocaleString("de-DE")} m Luftlinie`
-          : `${strip.minM.toLocaleString("de-DE")}–${strip.maxM.toLocaleString("de-DE")} m Luftlinie`,
-      DISTANCE_LABELS[strip.bin],
-    ]),
-  );
+  // Read the actual click location, not the midpoint of a merged strip.
+  bindPointPopup<CoverageStrip>(map, COVERAGE_LAYER, (_strip, point) => {
+    let nearest: MapParking | undefined;
+    let metres = Infinity;
+    for (const p of parkings) {
+      const d = distanceM(point.lng, point.lat, p.lng, p.lat);
+      if (d < metres) {
+        metres = d;
+        nearest = p;
+      }
+    }
+    if (!nearest) return "Keine Anlage erfasst";
+    return popupHtml([
+      `<strong>${Math.round(metres).toLocaleString("de-DE")} m Luftlinie</strong>`,
+      escapeHtml(nearest.name || nearest.type),
+      escapeHtml(nearest.region),
+      nearest.capacityTagged ? `${nearest.capacity} Plätze` : "Platzzahl fehlt",
+      `<a class="kern-link" href="https://www.openstreetmap.org/?mlat=${nearest.lat}&mlon=${nearest.lng}#map=19/${nearest.lat}/${nearest.lng}">Anlage anzeigen</a>`,
+    ]);
+  });
 }
 
 /** Shows the layers of one view and hides all others. */
 export function setActiveView(map: MaplibreMap, view: MapView): void {
+  map.setFilter(
+    EQUIPMENT_LAYER,
+    view === "ride" ? ["==", ["get", "bikeRide"], true] : null,
+  );
   const active = new Set(LAYERS_BY_VIEW[view]);
-  for (const layer of ALL_LAYERS) {
+  for (const layer of new Set(ALL_LAYERS)) {
     if (!map.getLayer(layer)) continue;
     map.setLayoutProperty(
       layer,

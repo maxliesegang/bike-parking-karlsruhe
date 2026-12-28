@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import {
   AttributionControl,
+  NavigationControl,
   Map as MaplibreMap,
   setWorkerUrl,
 } from "maplibre-gl";
@@ -35,6 +36,19 @@ export function useMapLibre() {
       center: KARLSRUHE_CENTER,
       zoom: KARLSRUHE_ZOOM,
       attributionControl: false,
+      cooperativeGestures: true,
+      locale: {
+        "Map.Title": "Karte",
+        "Popup.Close": "Schließen",
+        "AttributionControl.ToggleAttribution": "Quellen ein- oder ausblenden",
+        "NavigationControl.ZoomIn": "Vergrößern",
+        "NavigationControl.ZoomOut": "Verkleinern",
+        "CooperativeGesturesHandler.MobileHelpText":
+          "Mit zwei Fingern die Karte verschieben",
+        "CooperativeGesturesHandler.MacHelpText": "Mit ⌘ und Scrollen zoomen",
+        "CooperativeGesturesHandler.WindowsHelpText":
+          "Mit Strg und Scrollen zoomen",
+      },
     });
 
     instance.addControl(
@@ -44,6 +58,10 @@ export function useMapLibre() {
       }),
     );
 
+    instance.addControl(
+      new NavigationControl({ showCompass: false }),
+      "top-right",
+    );
     instance.once("style.load", () => setMap(instance));
 
     return () => {

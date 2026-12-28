@@ -1,137 +1,122 @@
 import type { GetStaticProps } from "next";
+import Link from "next/link";
 import Head from "next/head";
 import { getOsmData } from "@/lib/osmDataCache";
 import { getAbstellanlagen } from "@/lib/staticDataCache";
-import {
-  generateComparison,
-  generateCoverageComparison,
-  type ComparisonEntry,
-  type CoverageEntry,
-} from "@/lib/osm/analytics";
-import { round } from "@/lib/math";
-import DataTable, { type Column } from "@/components/DataTable";
+
 import { PageHeader } from "@/components/PageHeader";
 import { SectionHeader } from "@/components/SectionHeader";
-import { StatCard } from "@/components/StatCard";
 
-interface VergleichProps {
-  comparison: ComparisonEntry[];
-  coverage: CoverageEntry[];
+interface Entry {
+  category: string;
+  osm: number;
+  city: number;
 }
-
-const comparisonColumns: Column<ComparisonEntry>[] = [
-  { key: "category", label: "Kategorie", type: "text" },
-  { key: "osm", label: "OpenStreetMap", type: "number" },
-  { key: "city", label: "Stadt Karlsruhe", type: "number" },
-];
-
-// The two source columns hold pre-formatted percentages („87,5 %“), so they are
-// `number`, not `text`: that right-aligns them under the counts in the table
-// above and sorts them as figures rather than as strings.
-const coverageColumns: Column<CoverageEntry>[] = [
-  { key: "category", label: "Merkmal", type: "text" },
-  { key: "osm", label: "OpenStreetMap", type: "number" },
-  { key: "city", label: "Stadt Karlsruhe", type: "number" },
-];
-
-export default function Vergleich({ comparison, coverage }: VergleichProps) {
-  const total = comparison.find(
-    (e) => e.category === "Erfasste Anlagen (gesamt)",
-  );
-  const osmCount = total?.osm ?? 0;
-  const cityCount = total?.city ?? 0;
-  const factor =
-    cityCount > 0
-      ? `${round(osmCount / cityCount).toLocaleString("de-DE")}×`
-      : "—";
-
+export default function Vergleich({ comparison }: { comparison: Entry[] }) {
   return (
     <>
       <Head>
-        <title>Datenquellen-Vergleich — Fahrradparken Karlsruhe</title>
-        <meta
-          name="description"
-          content="Vergleich der Fahrradparken-Daten aus OpenStreetMap mit dem offiziellen Open-Data-Datensatz der Stadt Karlsruhe."
-        />
+        <title>Quellenvergleich – Fahrradparken Karlsruhe</title>
       </Head>
-
       <div className="app-page">
         <PageHeader
-          eyebrow="Datenquellen-Vergleich"
-          title="OpenStreetMap vs. Stadt Karlsruhe"
+          eyebrow="Quellenvergleich"
+          title="Fahrradparken im Stadtgebiet"
         >
-          OpenStreetMap ist die Hauptquelle dieser Auswertung. Der
-          Open-Data-Datensatz der Stadt Karlsruhe dient als Gegenprobe.
+          OpenStreetMap (OSM) und die Stadt Karlsruhe erfassen Abstellanlagen
+          getrennt. Beide Verzeichnisse können mehrere Ständer am selben Ort
+          unterschiedlich zusammenfassen.
         </PageHeader>
-
-        <section className="app-grid app-grid--stats" aria-label="Kennzahlen">
-          <StatCard
-            label="OpenStreetMap"
-            value={osmCount.toLocaleString("de-DE")}
-            sub="erfasste Anlagen"
-          />
-          <StatCard
-            label="Stadt Karlsruhe"
-            value={cityCount.toLocaleString("de-DE")}
-            sub="erfasste Anlagen"
-          />
-          <StatCard label="Faktor" value={factor} sub="mehr Anlagen in OSM" />
-        </section>
-
         <section
           className="app-section app-section--narrow"
           aria-labelledby="count-heading"
         >
-          <SectionHeader
-            id="count-heading"
-            title="Erfasste Anlagen & Stellplätze"
-          >
-            Anlagen und Stellplätze im Vergleich, gesamt und nur für das
-            Stadtgebiet Karlsruhe.
+          <SectionHeader id="count-heading" title="Bestand nach Quelle">
+            In die Summe gehen nur bekannte Platzzahlen ein. OpenStreetMap
+            enthält auch Kundenparkplätze.
           </SectionHeader>
-          <DataTable
-            data={comparison}
-            columns={comparisonColumns}
-            id="vergleich"
-            ariaLabel="Datenquellen-Vergleich"
-          />
-        </section>
-
-        <section
-          className="app-section app-section--narrow"
-          aria-labelledby="coverage-heading"
-        >
-          <SectionHeader
-            id="coverage-heading"
-            title="Vollständigkeit der Angaben"
-          >
-            Anteil der Einträge je Quelle, die das Merkmal angeben. Bike+Ride
-            und Lastenrad-Eignung kennt nur das Schema der Stadt Karlsruhe, für
-            OpenStreetMap steht dort „—“.
-          </SectionHeader>
-          <DataTable
-            data={coverage}
-            columns={coverageColumns}
-            id="abdeckung"
-            ariaLabel="Vollständigkeit der Angaben"
-          />
-          <p className="app-footnote">
-            Die OpenStreetMap-Daten werden monatlich aktualisiert, der
-            städtische Datensatz ist eine Momentaufnahme.
+          {comparison.length ? (
+            <div className="app-table-frame">
+              <table
+                className="kern-table kern-table--striped kern-table--small"
+                id="vergleich"
+                aria-label="Bestand im Stadtgebiet Karlsruhe"
+              >
+                <thead>
+                  <tr className="kern-table__row">
+                    <th className="kern-table__header" scope="col">
+                      Bestand
+                    </th>
+                    <th className="kern-table__header" scope="col">
+                      <abbr title="OpenStreetMap">OSM</abbr>
+                    </th>
+                    <th className="kern-table__header" scope="col">
+                      Stadt
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="kern-table__body">
+                  {comparison.map((r) => (
+                    <tr key={r.category} className="kern-table__row">
+                      <th className="kern-table__cell" scope="row">
+                        {r.category}
+                      </th>
+                      <td className="kern-table__cell">
+                        {r.osm.toLocaleString("de-DE")}
+                      </td>
+                      <td className="kern-table__cell">
+                        {r.city.toLocaleString("de-DE")}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p>Für Karlsruhe liegen keine städtischen Einträge vor.</p>
+          )}
+          <p>
+            Wie viele Standorte in einem Verzeichnis fehlen, zeigt erst ein
+            Abgleich der Adressen und Koordinaten.
           </p>
+          <div>
+            <Link className="kern-link" href="/about#city-heading">
+              Zum städtischen Datensatz und zur Lizenz
+            </Link>
+          </div>
         </section>
       </div>
     </>
   );
 }
 
-export const getStaticProps: GetStaticProps<VergleichProps> = async () => {
-  const { parkings } = getOsmData();
-  const abstellanlagen = await getAbstellanlagen();
+export const getStaticProps: GetStaticProps<{
+  comparison: Entry[];
+}> = async () => {
+  const osm = getOsmData().parkings.filter((p) => p.regionLevel !== 8);
+  const city = (await getAbstellanlagen()).filter(
+    (a) => a.gemeinde === "Karlsruhe",
+  );
   return {
     props: {
-      comparison: generateComparison(parkings, abstellanlagen),
-      coverage: generateCoverageComparison(parkings, abstellanlagen),
+      comparison: city.length
+        ? [
+            { category: "Anlagen", osm: osm.length, city: city.length },
+            {
+              category: "Davon mit mindestens einem erfassten Platz",
+              osm: osm.filter((p) => p.capacity > 0).length,
+              city: city.filter((a) => a.stellplaetze > 0).length,
+            },
+            {
+              category: "Erfasste Stellplätze",
+              osm: osm.reduce((sum, p) => sum + p.capacity, 0),
+              city: city.reduce(
+                (sum, a) => sum + (Number(a.stellplaetze) || 0),
+                0,
+              ),
+            },
+          ]
+        : [],
     },
   };
 };

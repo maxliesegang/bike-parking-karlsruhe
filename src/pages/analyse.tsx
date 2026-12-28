@@ -1,623 +1,647 @@
-import { useState, useMemo, type ReactNode } from "react";
+import Link from "next/link";
 import type { GetStaticProps } from "next";
 import Head from "next/head";
+import { useRouter } from "next/router";
+import { loadDestinations } from "@/lib/osm/loadDestinations";
+import { MethodNote } from "@/components/MethodNote";
 import { getOsmData } from "@/lib/osmDataCache";
-import { generateTypeStats, type TypeStats } from "@/lib/osm/analytics";
 import {
   generateSupplyAnalysis,
-  generateQualityAnalysis,
-  generateBikeRideAnalysis,
-  generateCompletenessAnalysis,
-  summarizeBikeRide,
-  summarizeCompleteness,
-  ratingBaselineOf,
-  HUB_MIN_CAPACITY,
+  coverageAt,
   type SupplyEntry,
-  type QualityEntry,
-  type BikeRideEntry,
-  type BikeRideSummary,
-  type CompletenessEntry,
-  type CompletenessSummary,
 } from "@/lib/osm/regionMetrics";
-import {
-  buildPeerGroups,
-  type PeerGroup,
-  PEER_GROUPS,
-  PEER_GROUP_LABEL,
-  PEER_GROUP_HINT,
-} from "@/lib/osm/peerGroups";
-import { median } from "@/lib/math";
+import { PEER_GROUPS, type PeerGroup } from "@/lib/osm/peerGroups";
+import { median, de } from "@/lib/math";
+import { writeRegionShapes } from "@/lib/mapDataWriter";
+import { useJson } from "@/lib/map/useJson";
+import { MAP_DATA_URL, type MapParking } from "@/models/map-parking";
 import DataTable, { type Column } from "@/components/DataTable";
 import { PageHeader } from "@/components/PageHeader";
 import { SectionHeader } from "@/components/SectionHeader";
-import { StatCard, RatingBadge } from "@/components/StatCard";
-import { MethodNote } from "@/components/MethodNote";
-import { Tabs } from "@/components/Tabs";
+import { DEFAULT_RADIUS, RADII } from "@/lib/osm/destinations";
 import SupplyMap from "@/components/SupplyMap";
-import { writeRegionShapes } from "@/lib/mapDataWriter";
 
-/** Sort order of the rating badges, best first — the badge itself is markup. */
-const RATING_RANK: Record<string, number> = {
-  good: 3,
-  medium: 2,
-  poor: 1,
-  unrated: 0,
-};
-
-interface AnalyseProps {
-  supply: SupplyEntry[];
-  quality: QualityEntry[];
-  bikeRide: BikeRideEntry[];
-  bikeRideSummary: BikeRideSummary;
-  completeness: CompletenessEntry[];
-  completenessSummary: CompletenessSummary;
-  types: TypeStats[];
-}
-
-// --- Peer-group filter -----------------------------------------------------
-
-type GroupFilter = PeerGroup | "alle";
-
-const GROUP_FILTERS: { value: GroupFilter; label: string }[] = [
-  ...PEER_GROUPS.map((group) => ({
-    value: group as GroupFilter,
-    label: PEER_GROUP_LABEL[group],
-  })),
-  { value: "alle", label: "Alle Regionen" },
-];
-
-function inGroup<T extends { group: PeerGroup }>(
-  rows: T[],
-  filter: GroupFilter,
-): T[] {
-  return filter === "alle" ? rows : rows.filter((r) => r.group === filter);
-}
-
-function GroupSwitch({
-  value,
-  onChange,
-}: {
-  value: GroupFilter;
-  onChange: (value: GroupFilter) => void;
-}) {
+function Sites({ name }: { name: string }) {
+  const router = useRouter();
+  const { basePath, query } = router;
+  const { data, failed } = useJson<MapParking[]>(basePath + MAP_DATA_URL, true);
+  const mode =
+    typeof query.dach === "string" &&
+    ["open", "covered", "unknown"].includes(query.dach)
+      ? query.dach
+      : "all";
+  const ride = query.br === "1" || query.umstieg === "1";
+  const missing = query.fehlt === "1";
+  function update(key: string, value: string) {
+    const next = { ...query };
+    if (value) next[key] = value;
+    else delete next[key];
+    void router.replace({ pathname: router.pathname, query: next }, undefined, {
+      shallow: true,
+      scroll: false,
+    });
+  }
+  if (!data)
+    return (
+      <p role="status">
+        {failed
+          ? "Standorte konnten nicht geladen werden."
+          : "Standorte werden geladen …"}
+      </p>
+    );
+  const sites = data
+    .filter(
+      (p) =>
+        p.region === name &&
+        (mode === "all" || p.equipment === mode) &&
+        (!ride || p.bikeRide) &&
+        (!missing || !p.capacityTagged),
+    )
+    .sort((a, b) => b.capacity - a.capacity)
+    .map((p) => ({
+      location: p.name || p.operator || `${p.lat}° N, ${p.lng}° O`,
+      url: `https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lng}#map=19/${p.lat}/${p.lng}`,
+      lat: p.lat,
+      lng: p.lng,
+      type: p.type,
+      capacity: p.capacityTagged ? p.capacity : "—",
+      roof: p.covered ? "Ja" : p.equipment === "open" ? "Nein" : "Unklar",
+      ride: p.bikeRide ? "Ja" : "—",
+    }));
+  const columns: Column<(typeof sites)[number]>[] = [
+    {
+      key: "location",
+      label: "Standort",
+      type: "text",
+      render: (r) => (
+        <a className="kern-link" href={r.url}>
+          {r.location}
+        </a>
+      ),
+    },
+    { key: "capacity", label: "Plätze", type: "bar" },
+    { key: "roof", label: "Dach", type: "text" },
+    { key: "ride", label: "Bike+Ride", type: "text" },
+    { key: "type", label: "Bauart", type: "text" },
+  ];
   return (
     <>
-      <fieldset className="app-filter" aria-label="Vergleichsgruppe">
-        <span className="app-filter__label">Vergleichsgruppe</span>
-        {GROUP_FILTERS.map((option) => (
+      <fieldset className="app-filter" aria-label="Standorte filtern">
+        {[
+          ["all", "Alle"],
+          ["covered", "Überdacht"],
+          ["open", "Ohne Dach"],
+          ["unknown", "Dach unklar"],
+        ].map(([key, label]) => (
           <button
-            key={option.value}
             type="button"
             className="app-chip"
-            aria-pressed={value === option.value}
-            onClick={() => onChange(option.value)}
+            key={key}
+            aria-pressed={mode === key}
+            onClick={() => update("dach", key === "all" ? "" : key)}
           >
-            {option.label}
+            {label}
           </button>
         ))}
       </fieldset>
-      <p className="app-muted app-footnote">
-        {value === "alle"
-          ? "Alle Regionen zusammen. Bewertet wird weiterhin innerhalb der Gruppe."
-          : PEER_GROUP_HINT[value]}
+      <div className="app-options">
+        {query.umstieg !== "1" && (
+          <label>
+            <input
+              type="checkbox"
+              checked={ride}
+              onChange={() => update("br", ride ? "" : "1")}
+            />{" "}
+            Nur Bike+Ride
+          </label>
+        )}
+        <label>
+          <input
+            type="checkbox"
+            checked={missing}
+            onChange={() => update("fehlt", missing ? "" : "1")}
+          />{" "}
+          Nur ohne Platzzahl
+        </label>
+      </div>
+      {sites.length ? (
+        <DataTable
+          key={mode + ride + missing}
+          csvName={`Anlagen-${name}`}
+          csvExtra={(r) => ({
+            Ort: name,
+            Breitengrad: r.lat,
+            Längengrad: r.lng,
+            Karte: r.url,
+          })}
+          data={sites}
+          columns={columns}
+          id="sites"
+          ariaLabel={`Standorte in ${name}`}
+        />
+      ) : (
+        <p role="status">Für diese Auswahl sind keine Anlagen erfasst.</p>
+      )}
+      <p className="app-footnote">
+        „—“ bedeutet, dass keine Platzzahl vorliegt oder die Anlage nicht als
+        Bike+Ride gekennzeichnet ist.
       </p>
     </>
   );
 }
 
-const pct = (value: number | null): string =>
-  value === null ? "—" : `${value} %`;
-
-/** Marks regions whose figures rest on too little or too patchy mapping. */
-const SPARSE_MARK = " *";
-
-// --- Versorgung ------------------------------------------------------------
-
-type SupplyRow = {
-  name: string;
-  population: number | string;
-  capacity: number;
-  everydayPerThousand: number | string;
-  hubPercent: string;
-  nearestMedianM: number | string;
-  rating: ReactNode;
-  /** Not a column — the sort key behind the rendered badge. */
-  ratingKey: string;
-};
-
-function SupplyView({
-  supply,
-  filter,
-}: {
+interface AnalyseProps {
   supply: SupplyEntry[];
-  filter: GroupFilter;
-}) {
-  const rows = inGroup(supply, filter);
+}
 
-  const columns: Column<SupplyRow>[] = [
-    { key: "name", label: "Region", type: "text" },
-    { key: "population", label: "Einwohner", type: "number" },
-    { key: "capacity", label: "Stellplätze", type: "number" },
-    { key: "everydayPerThousand", label: "Alltag pro 1.000 EW", type: "bar" },
-    { key: "hubPercent", label: "davon Hubs", type: "number" },
-    { key: "nearestMedianM", label: "Nächste Anlage", type: "number" },
+function CoverageBar({
+  value,
+  reference,
+}: {
+  value: number | null;
+  reference?: number;
+}) {
+  if (value === null) return "—";
+  return (
+    <span className="app-coverage">
+      <span aria-hidden="true">
+        <span style={{ width: `${value}%` }} />
+        {reference !== undefined && <i style={{ left: `${reference}%` }} />}
+      </span>
+      {de(value)} %
+    </span>
+  );
+}
+
+function RideComparison({
+  rows,
+  group,
+}: {
+  rows: SupplyEntry[];
+  group: PeerGroup;
+}) {
+  const data = rows
+    .filter((r) => r.ride.facilities)
+    .map(({ name, ride }) => ({
+      name,
+      facilities: ride.facilities,
+      capacity: ride.facilities === ride.missing ? "—" : ride.capacity,
+      missing: ride.missing,
+    }))
+    .sort((a, b) => (Number(b.capacity) || 0) - (Number(a.capacity) || 0));
+  return (
+    <>
+      <p className="app-muted">
+        Nur als Bike+Ride gekennzeichnete Anlagen. Ein Strich steht für fehlende
+        Platzzahlen.
+      </p>
+      {data.length ? (
+        <DataTable
+          key={group}
+          id="rides"
+          ariaLabel="Bike+Ride nach Ort"
+          data={data}
+          columns={[
+            {
+              key: "name",
+              label: group === "stadt" ? "Stadtteil" : "Gemeinde",
+              type: "text",
+              render: (r) => (
+                <Link
+                  className="kern-link"
+                  href={{
+                    pathname: "/analyse",
+                    query: { ort: r.name, umstieg: "1", br: "1" },
+                  }}
+                  shallow
+                >
+                  {r.name}
+                </Link>
+              ),
+            },
+            {
+              key: "capacity",
+              label: "Plätze",
+              type: "number",
+              render: (r) => (
+                <>
+                  {typeof r.capacity === "number" ? de(r.capacity) : "—"}
+                  {r.missing > 0 && r.missing < r.facilities && (
+                    <small className="app-incomplete">teilweise erfasst</small>
+                  )}
+                </>
+              ),
+            },
+            { key: "facilities", label: "Anlagen", type: "number" },
+          ]}
+          csvExtra={(r) => ({ "Anlagen ohne Platzzahl": r.missing })}
+          csvName={`Bike+Ride-${group}`}
+        />
+      ) : (
+        <p>Keine Bike+Ride-Anlagen erfasst.</p>
+      )}
+      <Link className="kern-link" href="/karte?ansicht=ride">
+        Bike+Ride auf der Karte
+      </Link>
+    </>
+  );
+}
+
+export default function Analyse({ supply }: AnalyseProps) {
+  const router = useRouter();
+  const { query } = router;
+  const selected = supply.find((r) => r.name === query.ort);
+  const group: PeerGroup =
+    selected?.group ?? (query.gruppe === "umland" ? "umland" : "stadt");
+  const ride = query.umstieg === "1";
+  const map = query.karte === "1";
+  const radius =
+    RADII.find((r) => String(r) === query.radius) ?? DEFAULT_RADIUS;
+  const categories = Array.from(
+    new Set(supply.flatMap((r) => Object.keys(r.categories))),
+  ).sort((a, b) => a.localeCompare(b, "de"));
+  const category = categories.find((c) => c === query.art) ?? "";
+  const rows = supply.filter(
+    (r) =>
+      r.group === group &&
+      (!ride || !selected || r.ride.facilities || r === selected),
+  );
+  const stock = ride ? selected?.ride : selected;
+  const current = {
+    gruppe: group,
+    ...(ride
+      ? { umstieg: "1" }
+      : {
+          ...(category ? { art: category } : {}),
+          radius: String(radius),
+          ...(map ? { karte: "1" } : {}),
+        }),
+  };
+  function change(values: Record<string, string | undefined>) {
+    const next: Record<string, string | undefined> = {
+      ...current,
+      ort: selected?.name,
+      ...values,
+    };
+    for (const key of Object.keys(next)) if (!next[key]) delete next[key];
+    void router.push(
+      {
+        pathname: "/analyse",
+        query: next,
+      },
+      undefined,
+      { shallow: true, scroll: false },
+    );
+  }
+  const data = rows
+    .map((r) => ({ ...r, ...coverageAt(r, category, radius) }))
+    .sort((a, b) => b.gaps - a.gaps || b.targets - a.targets);
+  const values = data.flatMap((r) => (r.coverage === null ? [] : [r.coverage]));
+  const reference = values.length ? median(values) : undefined;
+  const local = data.find((r) => r.name === selected?.name);
+  const area = group === "stadt" ? "Stadtteil" : "Gemeinde";
+  const title =
+    selected?.name ?? (ride ? "Bike+Ride nach Ort" : "Ortsvergleich");
+  const locationQuery = {
+    ort: selected?.name,
+    art: category || undefined,
+    radius,
+  };
+  const overview = { pathname: "/analyse", query: current };
+  const columns: Column<(typeof data)[number]>[] = [
     {
-      key: "rating",
-      label: "Bewertung",
+      key: "name",
+      label: area,
       type: "text",
-      sortValue: (row) => RATING_RANK[row.ratingKey] ?? 0,
+      render: (r) => (
+        <Link
+          className="kern-link"
+          href={{ pathname: "/analyse", query: { ...current, ort: r.name } }}
+          shallow
+        >
+          {r.name}
+        </Link>
+      ),
+    },
+    {
+      key: "coverage",
+      label: "Mit Anlage (%)",
+      type: "number",
+      render: (r) => <CoverageBar value={r.coverage} reference={reference} />,
+    },
+    {
+      key: "gaps",
+      label: "Ohne Anlage",
+      type: "number",
+      sortValue: (r) => (r.targets ? r.gaps : null),
+      render: (r) => (r.targets ? `${r.gaps} von ${r.targets}` : "—"),
     },
   ];
-
-  const data: SupplyRow[] = rows.map((e) => ({
-    name: e.name + (e.sparselyMapped ? SPARSE_MARK : ""),
-    population: e.population ?? "—",
-    capacity: e.capacity,
-    everydayPerThousand: e.everydayPerThousand ?? "—",
-    hubPercent: `${e.hubPercent} %`,
-    nearestMedianM: e.nearestMedianM === null ? "—" : `${e.nearestMedianM} m`,
-    rating: <RatingBadge rating={e.rating} />,
-    ratingKey: e.rating,
-  }));
-
-  const rated = rows.filter((e) => e.everydayPerThousand !== null);
-  const groupMedian = median(rated.map((e) => e.everydayPerThousand as number));
-  const baseline = ratingBaselineOf(groupMedian);
-  const hubShare = median(rows.map((e) => e.hubPercent));
-
-  return (
-    <div className="app-view">
-      <div className="app-grid app-grid--stats">
-        <StatCard
-          label="Typische Versorgung"
-          value={groupMedian.toLocaleString("de-DE")}
-          sub="pro 1.000 Einwohner, ohne Bahnhöfe"
-        />
-        <StatCard
-          label="Anteil Bahnhöfe"
-          value={`${hubShare} %`}
-          sub="der Plätze liegen an Bahnhöfen"
-        />
-        <StatCard
-          label="Regionen in der Gruppe"
-          value={rows.length.toLocaleString("de-DE")}
-          sub={
-            rated.length < rows.length
-              ? `${rows.length - rated.length} ohne Einwohnerzahl, ohne Bewertung`
-              : "alle mit Einwohnerzahl und Bewertung"
-          }
-        />
-      </div>
-      <SectionHeader id="versorgungskarte" title="Wo die Lücken liegen">
-        Die Zahlen der Tabelle als Karte. Die Färbung ist absolut, eine Region
-        behält ihre Farbe beim Wechsel der Gruppe. Klick für die Werte.
-      </SectionHeader>
-      <SupplyMap group={filter === "alle" ? null : filter} />
-      <DataTable
-        data={data}
-        columns={columns}
-        id="versorgungTable"
-        ariaLabel="Versorgungsgrad"
-      />
-      <p className="app-muted app-footnote">
-        {SPARSE_MARK.trim()} Wenige Anlagen oder viele fehlende Angaben. Die
-        Zahlen sagen hier mehr über die Kartierung als über die Versorgung, mehr
-        dazu im Tab „Datenqualität“.
-      </p>
-      <MethodNote title="Wie die Versorgung gerechnet wird">
-        <p>
-          <strong>Alltag pro 1.000 EW</strong> zählt nur Anlagen in Wohnnähe.
-          Große Anlagen am Bahnhof (Bike-and-Ride oder ab {HUB_MIN_CAPACITY}{" "}
-          Plätzen) sind für Pendler da und stehen separat in{" "}
-          <strong>davon Hubs</strong>. Sonst stünde jeder Bezirk mit Bahnhof
-          blendend da.
-        </p>
-        <p>
-          Die <strong>Bewertung</strong> misst am Median der Gruppe:{" "}
-          {groupMedian.toLocaleString("de-DE")} pro 1.000 EW.{" "}
-          {baseline > groupMedian && (
-            <>
-              Als Maßstab ist das zu wenig: Wo fast nichts steht, ist „über dem
-              Schnitt“ keine gute Versorgung. Hier messen wir deshalb an{" "}
-              {baseline.toLocaleString("de-DE")}.{" "}
-            </>
-          )}
-          <strong>Nächste Anlage</strong> ist der Abstand zur nächstgelegenen.
-          Ein Wert „pro km²“ wäre hier irreführend, weil Wald und Felder
-          mitzählen.
-        </p>
-      </MethodNote>
-    </div>
-  );
-}
-
-// --- Qualität --------------------------------------------------------------
-
-type QualityRow = {
-  name: string;
-  facilities: number;
-  coveredPercent: number;
-  securePercent: number;
-  litPercent: string;
-  feePercent: string;
-  mainType: string;
-};
-
-function QualityView({
-  quality,
-  types,
-  filter,
-}: {
-  quality: QualityEntry[];
-  types: TypeStats[];
-  filter: GroupFilter;
-}) {
-  const rows = inGroup(quality, filter);
-
-  const columns: Column<QualityRow>[] = [
-    { key: "name", label: "Region", type: "text" },
-    { key: "facilities", label: "Anlagen", type: "number" },
-    { key: "coveredPercent", label: "% überdacht", type: "bar" },
-    { key: "securePercent", label: "% abschließbar", type: "bar" },
-    { key: "litPercent", label: "% beleuchtet", type: "number" },
-    { key: "feePercent", label: "% kostenpflichtig", type: "number" },
-    { key: "mainType", label: "Haupttyp", type: "text" },
-  ];
-
-  const data: QualityRow[] = rows.map((e) => ({
-    name: e.name,
-    facilities: e.facilities,
-    coveredPercent: e.coveredPercent,
-    securePercent: e.securePercent,
-    litPercent: pct(e.litPercent),
-    feePercent: `${e.feePercent} %`,
-    mainType: e.mainType,
-  }));
-
-  const secureTotal = rows.reduce((sum, e) => sum + e.secureFacilities, 0);
-  const litCoverage = median(rows.map((e) => e.litTaggedPercent));
-  const coveredMedian = median(rows.map((e) => e.coveredPercent));
-  const secureMedian = median(rows.map((e) => e.securePercent));
-
-  const typeColumns: Column<TypeStats>[] = [
-    { key: "name", label: "Art", type: "text" },
-    { key: "facilities", label: "Anlagen", type: "bar" },
-    { key: "capacity", label: "Stellplätze", type: "number" },
-    { key: "avgCapacity", label: "Ø/Anlage", type: "number" },
-  ];
-
-  return (
-    <div className="app-view">
-      <div className="app-grid app-grid--stats">
-        <StatCard
-          label="Überdacht"
-          value={`${coveredMedian} %`}
-          sub="Median der Regionen"
-        />
-        <StatCard
-          label="Abschließbar"
-          value={`${secureMedian} %`}
-          sub={`${secureTotal.toLocaleString("de-DE")} Anlagen in der Gruppe`}
-        />
-        <StatCard
-          label="Beleuchtung erfasst"
-          value={`${litCoverage} %`}
-          sub="nur dafür ist der Anteil gerechnet"
-        />
-      </div>
-      <MethodNote title="Was die vier Anteile bedeuten">
-        <p>
-          <strong>Abschließbar</strong> heißt Box, Schuppen, Gebäude oder
-          Doppelstockparker, in dieser Gruppe{" "}
-          {secureTotal.toLocaleString("de-DE")} Anlagen.{" "}
-          <strong>Beleuchtet</strong> zählt nur Anlagen mit entsprechendem
-          Eintrag, im Schnitt {litCoverage} %.
-        </p>
-      </MethodNote>
-      <DataTable
-        data={data}
-        columns={columns}
-        id="qualitaetTable"
-        ariaLabel="Qualitätsmerkmale nach Region"
-      />
-      <h3 className="app-subheading">Bauarten im Bestand</h3>
-      <p className="app-muted">
-        Welche Bauarten wie oft vorkommen, immer über alle Regionen gerechnet.
-      </p>
-      <DataTable
-        data={types}
-        columns={typeColumns}
-        id="typTable"
-        ariaLabel="Anlagentypen"
-      />
-    </div>
-  );
-}
-
-// --- Bike and Ride ---------------------------------------------------------
-
-type BikeRideRow = {
-  name: string;
-  facilities: number;
-  capacity: number;
-  largest: number;
-  shareOfRegionPercent: string;
-  coveredPercent: string;
-  securePercent: string;
-};
-
-function BikeRideView({
-  bikeRide,
-  summary,
-  filter,
-}: {
-  bikeRide: BikeRideEntry[];
-  summary: BikeRideSummary;
-  filter: GroupFilter;
-}) {
-  const rows = inGroup(bikeRide, filter);
-
-  const columns: Column<BikeRideRow>[] = [
-    { key: "name", label: "Region", type: "text" },
-    { key: "facilities", label: "Anlagen", type: "number" },
-    { key: "capacity", label: "Stellplätze", type: "bar" },
-    { key: "largest", label: "größte Anlage", type: "number" },
-    { key: "shareOfRegionPercent", label: "Anteil an Region", type: "number" },
-    { key: "coveredPercent", label: "% überdacht", type: "number" },
-    { key: "securePercent", label: "% abschließbar", type: "number" },
-  ];
-
-  const data: BikeRideRow[] = rows.map((e) => ({
-    name: e.name,
-    facilities: e.facilities,
-    capacity: e.capacity,
-    largest: e.largest,
-    shareOfRegionPercent: `${e.shareOfRegionPercent} %`,
-    coveredPercent: `${e.coveredPercent} %`,
-    securePercent: `${e.securePercent} %`,
-  }));
-
-  return (
-    <div className="app-view">
-      <div className="app-grid app-grid--stats">
-        <StatCard
-          label="B+R-Stellplätze"
-          value={summary.capacity.toLocaleString("de-DE")}
-          sub={`${summary.capacityPercent} % aller Stellplätze`}
-        />
-        <StatCard
-          label="B+R-Anlagen"
-          value={summary.facilities.toLocaleString("de-DE")}
-          sub={`in ${summary.regions} Regionen`}
-        />
-        <StatCard
-          label="davon überdacht"
-          value={`${summary.coveredPercent} %`}
-          sub={`${summary.securePercent} % abschließbar`}
-        />
-      </div>
-      <MethodNote title="Warum pro Region und nicht pro Bahnhof">
-        <p>
-          Radparken an Bahnhöfen und Haltestellen, im Tab „Versorgung“ nicht
-          enthalten. Gezählt wird pro Region, weil die Anlagen in OpenStreetMap
-          fast nie einen Namen haben. Die Summe einer Region ist meist genau die
-          Station dort.
-        </p>
-      </MethodNote>
-      <DataTable
-        data={data}
-        columns={columns}
-        id="bikeRideTable"
-        ariaLabel="Bike-and-Ride nach Region"
-      />
-    </div>
-  );
-}
-
-// --- Datenqualität ---------------------------------------------------------
-
-type CompletenessRow = {
-  name: string;
-  facilities: number;
-  capacityTaggedPercent: string;
-  coveredTaggedPercent: string;
-  accessTaggedPercent: string;
-  litTaggedPercent: string;
-  taggingPercent: number;
-  lastCheck: string;
-  /** Not a column — sorts „nie“ apart from a real date. */
-  lastCheckIso: string | null;
-};
-
-function CompletenessView({
-  completeness,
-  summary,
-  filter,
-}: {
-  completeness: CompletenessEntry[];
-  summary: CompletenessSummary;
-  filter: GroupFilter;
-}) {
-  const rows = inGroup(completeness, filter);
-
-  const columns: Column<CompletenessRow>[] = [
-    { key: "name", label: "Region", type: "text" },
-    { key: "facilities", label: "Anlagen", type: "number" },
-    { key: "taggingPercent", label: "Ø Tag-Abdeckung", type: "bar" },
-    { key: "capacityTaggedPercent", label: "Stellplätze", type: "number" },
-    { key: "coveredTaggedPercent", label: "Überdachung", type: "number" },
-    { key: "accessTaggedPercent", label: "Zugang", type: "number" },
-    { key: "litTaggedPercent", label: "Beleuchtung", type: "number" },
-    {
-      key: "lastCheck",
-      label: "zuletzt geprüft",
-      type: "text",
-      sortValue: (row) => row.lastCheckIso,
-    },
-  ];
-
-  const data: CompletenessRow[] = rows.map((e) => ({
-    name: e.name,
-    facilities: e.facilities,
-    capacityTaggedPercent: `${e.capacityTaggedPercent} %`,
-    coveredTaggedPercent: `${e.coveredTaggedPercent} %`,
-    accessTaggedPercent: `${e.accessTaggedPercent} %`,
-    litTaggedPercent: `${e.litTaggedPercent} %`,
-    taggingPercent: e.taggingPercent,
-    lastCheck: e.lastCheck
-      ? new Date(e.lastCheck).toLocaleDateString("de-DE")
-      : "nie",
-    lastCheckIso: e.lastCheck ?? null,
-  }));
-
-  return (
-    <div className="app-view">
-      <div className="app-grid app-grid--stats">
-        <StatCard
-          label="mit Stellplatz-Angabe"
-          value={`${summary.capacityTaggedPercent} %`}
-          sub="über alle Regionen"
-        />
-        <StatCard
-          label="mit Zugangs-Angabe"
-          value={`${summary.accessTaggedPercent} %`}
-          sub={`Beleuchtung: ${summary.litTaggedPercent} %`}
-        />
-        <StatCard
-          label="vor Ort geprüft"
-          value={`${summary.checkedPercent} %`}
-          sub="mindestens einmal nachgesehen"
-        />
-        <StatCard
-          label="dünn kartierte Regionen"
-          value={summary.sparseRegions.toLocaleString("de-DE")}
-          sub="in der Versorgung mit * markiert"
-        />
-      </div>
-      <p className="app-muted">
-        Sortiert von wenig zu viel: Oben lohnt sich Mitmachen am meisten.
-      </p>
-      <MethodNote title="Warum fehlende Angaben die Zahlen verschieben">
-        <p>
-          Fehlt eine Angabe, rechnet die Auswertung mit null: ohne
-          Stellplatz-Angabe 0 Plätze, ohne Angabe zur Überdachung nicht
-          überdacht. Die Spalten zeigen, wie oft die Angabe da ist. Steht eine
-          Region hier weit oben und in der Versorgung weit unten, ist sie eher
-          schlecht kartiert als schlecht ausgestattet.
-        </p>
-      </MethodNote>
-      <DataTable
-        data={data}
-        columns={columns}
-        id="datenqualitaetTable"
-        ariaLabel="Datenqualität nach Region"
-      />
-    </div>
-  );
-}
-
-// --- Page ------------------------------------------------------------------
-
-const TABS = ["Versorgung", "Qualität", "Bike+Ride", "Datenqualität"];
-
-export default function Analyse({
-  supply,
-  quality,
-  bikeRide,
-  bikeRideSummary,
-  completeness,
-  completenessSummary,
-  types,
-}: AnalyseProps) {
-  const [view, setView] = useState(0);
-  const [filter, setFilter] = useState<GroupFilter>("stadt");
-
-  const views = useMemo(
-    () => [
-      <SupplyView key="v" supply={supply} filter={filter} />,
-      <QualityView key="q" quality={quality} types={types} filter={filter} />,
-      <BikeRideView
-        key="b"
-        bikeRide={bikeRide}
-        summary={bikeRideSummary}
-        filter={filter}
-      />,
-      <CompletenessView
-        key="d"
-        completeness={completeness}
-        summary={completenessSummary}
-        filter={filter}
-      />,
-    ],
-    [
-      supply,
-      quality,
-      bikeRide,
-      bikeRideSummary,
-      completeness,
-      completenessSummary,
-      types,
-      filter,
-    ],
-  );
-
   return (
     <>
       <Head>
-        <title>Analyse — Fahrradparken Karlsruhe</title>
-        <meta
-          name="description"
-          content="Versorgung, Qualität, Bike-and-Ride und Datenqualität der Fahrrad-Abstellanlagen nach Region, getrennt für Karlsruher Stadtteile und Umland-Gemeinden."
-        />
+        <title>{title} – Fahrradparken Karlsruhe</title>
       </Head>
-
-      <div className="app-page">
-        <PageHeader eyebrow="Regionen im Vergleich" title="Analyse nach Region">
-          Stadtteile und Umland-Gemeinden werten wir getrennt aus, weil sich
-          beide nicht direkt vergleichen lassen. Plätze am Bahnhof zählen extra,
-          nicht zur Versorgung der Nachbarschaft.
+      <div className="app-page app-comparison">
+        <PageHeader
+          eyebrow={group === "stadt" ? "Karlsruhe" : "Umland"}
+          title={title}
+        >
+          {!ride &&
+            !selected &&
+            "Wie viele Ziele haben eine Abstellanlage in der Nähe?"}
         </PageHeader>
-
-        <section className="app-section">
-          <Tabs
-            tabs={TABS}
-            value={view}
-            onChange={setView}
-            idBase="analysis"
-            label="Analyse-Ansichten"
-          />
-          <GroupSwitch value={filter} onChange={setFilter} />
-          <div
-            id={`analysis-panel-${view}`}
-            role="tabpanel"
-            aria-labelledby={`analysis-tab-${view}`}
-          >
-            {views[view]}
+        <section className="app-section" aria-label="Auswahl und Ergebnisse">
+          {selected && (
+            <div>
+              <Link className="kern-link" shallow href={overview}>
+                ← Zurück zum {ride ? "Bike+Ride-Vergleich" : "Ortsvergleich"}
+              </Link>
+            </div>
+          )}
+          <div className="app-chooser">
+            {selected ? (
+              <label className="app-location kern-label">
+                {area}
+                <select
+                  value={selected.name}
+                  onChange={(e) =>
+                    change({ ort: e.target.value, br: ride ? "1" : undefined })
+                  }
+                >
+                  {rows.map((r) => (
+                    <option key={r.name}>{r.name}</option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              <fieldset className="app-filter">
+                <legend className="kern-label">Gebiet</legend>
+                {PEER_GROUPS.map((g) => (
+                  <button
+                    type="button"
+                    className="app-chip"
+                    key={g}
+                    aria-pressed={group === g}
+                    onClick={() => change({ gruppe: g })}
+                  >
+                    {g === "stadt" ? "Stadt Karlsruhe" : "Umland"}
+                  </button>
+                ))}
+              </fieldset>
+            )}
+            {!ride && (
+              <>
+                <label className="app-location kern-label">
+                  Ziele
+                  <select
+                    value={category}
+                    onChange={(e) =>
+                      change({ art: e.target.value || undefined })
+                    }
+                  >
+                    <option value="">Alle Zielarten</option>
+                    {categories.map((c) => (
+                      <option key={c}>{c}</option>
+                    ))}
+                  </select>
+                </label>
+                <fieldset className="app-filter">
+                  <legend className="kern-label">Umkreis</legend>
+                  {RADII.map((r) => (
+                    <button
+                      key={r}
+                      type="button"
+                      className="app-chip"
+                      aria-pressed={r === radius}
+                      onClick={() => change({ radius: String(r) })}
+                    >
+                      {r} m
+                    </button>
+                  ))}
+                </fieldset>
+              </>
+            )}
           </div>
+          {ride ? (
+            !selected && <RideComparison group={group} rows={rows} />
+          ) : (
+            <>
+              <div className="app-compare-line">
+                <p aria-live="polite">
+                  {reference !== undefined ? (
+                    <>
+                      <strong>Median {de(reference)} %</strong> ·{" "}
+                      {values.length}{" "}
+                      {group === "stadt" ? "Stadtteile" : "Gemeinden"} mit Daten
+                    </>
+                  ) : (
+                    "Keine Ziele dieser Art erfasst."
+                  )}
+                </p>
+                {!selected && (
+                  <fieldset className="app-filter" aria-label="Darstellung">
+                    <button
+                      type="button"
+                      className="app-chip"
+                      aria-pressed={!map}
+                      onClick={() => change({ karte: undefined })}
+                    >
+                      Tabelle
+                    </button>
+                    <button
+                      type="button"
+                      className="app-chip"
+                      aria-pressed={map}
+                      onClick={() => change({ karte: "1" })}
+                    >
+                      Karte
+                    </button>
+                  </fieldset>
+                )}
+              </div>
+              {local ? (
+                local.targets ? (
+                  <>
+                    <div className="app-local-result">
+                      <strong>
+                        {local.targets - local.gaps} von {local.targets} Zielen
+                        mit Anlage in {radius} m
+                      </strong>
+                      <CoverageBar
+                        value={local.coverage}
+                        reference={reference}
+                      />
+                      <div className="app-options">
+                        <Link
+                          className="kern-link"
+                          href={{
+                            pathname: "/standorte",
+                            query: {
+                              ...locationQuery,
+                              luecken: local.gaps ? "1" : undefined,
+                            },
+                          }}
+                        >
+                          {local.gaps
+                            ? `${local.gaps} ${local.gaps === 1 ? "Ziel" : "Ziele"} ohne Anlage ansehen`
+                            : "Alle Ziele auf der Karte ansehen"}
+                        </Link>
+                        <Link
+                          className="kern-link"
+                          href={{
+                            pathname: "/standorte",
+                            query: { ...locationQuery, modus: "einzige" },
+                          }}
+                        >
+                          Gemeinsame Anlagen prüfen
+                        </Link>
+                      </div>
+                    </div>
+                    {!category && <Breakdown entry={local} radius={radius} />}
+                  </>
+                ) : (
+                  <p role="status">
+                    Für diese Auswahl sind in {local.name} keine Ziele erfasst.
+                  </p>
+                )
+              ) : map ? (
+                <SupplyMap group={group} rows={data} radius={radius} />
+              ) : (
+                <DataTable
+                  key={group + radius + category}
+                  data={data}
+                  columns={columns}
+                  id="supply"
+                  ariaLabel="Abdeckung nach Ort"
+                  csvName={`Ortsvergleich-${group}-${category || "alle"}-${radius}m`}
+                  csvExtra={(r) => ({
+                    "Ziele gesamt": r.targets,
+                    Zielart: category || "Alle",
+                    "Umkreis (m)": radius,
+                    Anlagen: r.facilities,
+                    "Plätze im Ort":
+                      r.missing === r.facilities ? "" : r.capacity,
+                    "Anlagen ohne Platzzahl": r.missing,
+                    Einwohner: r.population ?? "",
+                    "Plätze je 1.000 Einwohner": r.perThousand ?? "",
+                  })}
+                />
+              )}
+              <p className="app-footnote">
+                Es zählt die Luftlinie, auch über Ortsgrenzen hinweg. Ein Strich
+                bedeutet, dass keine Ziele erfasst sind. Bei wenigen Zielen kann
+                eine einzelne Anlage den Anteil stark verändern. Auch
+                Kundenparkplätze zählen. Lücken in OpenStreetMap können das
+                Ergebnis verzerren.
+              </p>
+            </>
+          )}
         </section>
+        {selected && stock ? (
+          <section className="app-section" aria-labelledby="local">
+            <SectionHeader
+              id="local"
+              title={ride ? "Bike+Ride" : "Anlagen im Ort"}
+            >
+              {stock.facilities} Anlagen insgesamt ·{" "}
+              {stock.facilities > stock.missing
+                ? `${de(stock.capacity)} erfasste Plätze`
+                : "Platzzahl unbekannt"}{" "}
+              · {stock.missing} Anlagen ohne Platzzahl
+            </SectionHeader>
+            <MethodNote
+              key={selected.name + ride}
+              title="Einzelne Anlagen und CSV"
+              initiallyOpen={Boolean(
+                ride || query.br || query.dach || query.fehlt,
+              )}
+            >
+              <Sites name={selected.name} />
+            </MethodNote>
+          </section>
+        ) : (
+          <div>
+            <Link
+              className="kern-link"
+              shallow
+              href={{
+                pathname: "/analyse",
+                query: { gruppe: group, ...(ride ? {} : { umstieg: "1" }) },
+              }}
+            >
+              {ride
+                ? "Zur Abdeckung nach Ort"
+                : "Bike+Ride nach Ort vergleichen"}
+            </Link>
+          </div>
+        )}
       </div>
     </>
   );
 }
 
+function Breakdown({ entry, radius }: { entry: SupplyEntry; radius: number }) {
+  const rows = Object.keys(entry.categories)
+    .map((art) => ({ art, ...coverageAt(entry, art, radius) }))
+    .sort((a, b) => b.gaps - a.gaps || b.targets - a.targets);
+  return (
+    <>
+      <SectionHeader id="categories" title="Abdeckung nach Zielart">
+        Die Links öffnen die jeweiligen Ziele in der Standortsuche.
+      </SectionHeader>
+      <DataTable
+        id="categories-table"
+        ariaLabel="Abdeckung nach Zielart"
+        data={rows}
+        columns={[
+          {
+            key: "art",
+            label: "Zielart",
+            type: "text",
+            render: (r) => (
+              <Link
+                className="kern-link"
+                href={{
+                  pathname: "/standorte",
+                  query: {
+                    ort: entry.name,
+                    radius,
+                    art: r.art,
+                    luecken: r.gaps ? "1" : undefined,
+                  },
+                }}
+              >
+                {r.art}
+              </Link>
+            ),
+          },
+          {
+            key: "coverage",
+            label: "Mit Anlage (%)",
+            type: "number",
+            render: (r) => <CoverageBar value={r.coverage} />,
+          },
+          {
+            key: "gaps",
+            label: "Ohne Anlage",
+            type: "number",
+            render: (r) => `${r.gaps} von ${r.targets}`,
+          },
+        ]}
+        csvName={`Zielarten-${entry.name}-${radius}m`}
+        csvExtra={(r) => ({ "Ziele gesamt": r.targets })}
+      />
+    </>
+  );
+}
 export const getStaticProps: GetStaticProps<AnalyseProps> = async () => {
   const { parkings, regions, districts } = getOsmData();
-  const supply = generateSupplyAnalysis(parkings, regions);
-  const groups = buildPeerGroups(regions);
-
-  // Region polygons carrying these very figures, for the choropleth — emitted
-  // as a static asset rather than shipped in props, like the point set on /.
+  const supply = generateSupplyAnalysis(
+    parkings,
+    regions,
+    loadDestinations(districts).targets,
+  );
   writeRegionShapes(supply, districts);
-
-  return {
-    props: {
-      supply,
-      quality: generateQualityAnalysis(parkings, groups),
-      bikeRide: generateBikeRideAnalysis(parkings, groups),
-      bikeRideSummary: summarizeBikeRide(parkings),
-      completeness: generateCompletenessAnalysis(parkings, groups),
-      completenessSummary: summarizeCompleteness(parkings, supply),
-      types: generateTypeStats(parkings),
-    },
-  };
+  return { props: { supply } };
 };

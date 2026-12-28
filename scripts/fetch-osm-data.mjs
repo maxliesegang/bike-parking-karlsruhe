@@ -313,7 +313,53 @@ async function enrichMunicipalityPopulations(boundaries) {
   );
 }
 
+async function fetchDestinations() {
+  const filters = [
+    '["amenity"~"^(school|library|townhall|community_centre|theatre|cinema|hospital|clinic|kindergarten|pharmacy|cafe|restaurant)$"]',
+    '["shop"~"^(supermarket|discount|chemist|bakery|convenience)$"]',
+    '["railway"~"^(station|halt|tram_stop)$"]',
+    '["leisure"~"^(sports_centre|swimming_area|stadium)$"]',
+  ];
+  const selectors = filters.flatMap((filter) =>
+    ["city", "kreis"].map((area) => `nwr${filter}["name"](area.${area});`),
+  );
+  const result = await fetchOverpass(
+    `[out:json][timeout:120];${AREAS}(${selectors.join("")});out center;`,
+    150000,
+  );
+  if (result.remark || !result.elements?.length)
+    throw new Error(result.remark || "No destinations");
+  const features = result.elements.flatMap((el) => {
+    const point = el.center ?? el;
+    if (!point.lat || !point.lon) return [];
+    const { name, amenity, railway, shop, leisure, access } = el.tags;
+    return [
+      {
+        type: "Feature",
+        id: `${el.type}/${el.id}`,
+        geometry: { type: "Point", coordinates: [point.lon, point.lat] },
+        properties: { name, amenity, shop, railway, leisure, access },
+      },
+    ];
+  });
+  fs.writeFileSync(
+    path.join(DATA_DIR, "osm-destinations.geojson"),
+    JSON.stringify(
+      {
+        type: "FeatureCollection",
+        timestamp: result.osm3s.timestamp_osm_base,
+        features,
+      },
+      null,
+      2,
+    ),
+  );
+  console.log(`Saved ${features.length} destinations`);
+}
+
 async function main() {
+  if (process.argv.includes("--destinations-only")) return fetchDestinations();
+
   console.log("Fetching OSM bike parking data in Stadt + Landkreis Karlsruhe");
 
   // Scoped to the administrative areas rather than a bounding box. A rectangle
@@ -366,6 +412,7 @@ async function main() {
       `Saved ${stadtteilGeoJSON.features.length} district boundaries`,
     );
 
+    await fetchDestinations();
     console.log("Done!");
   } catch (error) {
     console.error("Failed to fetch OSM data:", error.message);

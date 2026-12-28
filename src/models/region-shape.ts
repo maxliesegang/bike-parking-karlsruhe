@@ -1,25 +1,15 @@
 import type { PeerGroup } from "@/lib/osm/peerGroups";
-import type { Rating } from "@/lib/osm/regionMetrics";
 
 // URL (relative to the Next basePath) of the choropleth polygons.
 export const REGION_SHAPES_URL = "/data/regions.geojson";
 
-/**
- * What a region polygon carries into the choropleth. The numbers are the same
- * ones the Versorgung table shows — the map is a second reading of that table,
- * not a second calculation, so the two can never disagree.
- */
+// The map joins the current comparison to the static geometry by name.
 export interface RegionShapeProperties {
   name: string;
   group: PeerGroup;
-  population: number | null;
-  facilities: number;
-  capacity: number;
-  /** Everyday spaces per 1.000 residents; null without population data. The
-   *  choropleth colours by this, so the value doubles as the sort key. */
-  everydayPerThousand: number | null;
-  hubPercent: number;
-  nearestMedianM: number | null;
-  rating: Rating;
-  sparselyMapped: boolean;
+}
+export interface RegionComparison extends RegionShapeProperties {
+  coverage: number | null;
+  targets: number;
+  gaps: number;
 }
