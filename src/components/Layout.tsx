@@ -48,7 +48,7 @@ export default function Layout({ children }: { children: ReactNode }) {
               className="app-brand"
               href="/"
               onClick={() => setMobileOpen(false)}
-              aria-label="Zur Übersicht"
+              aria-label="Fahrradparken Karlsruhe – zur Übersicht"
             >
               <span className="app-brand__mark" aria-hidden="true">
                 P
@@ -68,7 +68,9 @@ export default function Layout({ children }: { children: ReactNode }) {
               aria-expanded={mobileOpen}
               onClick={() => setMobileOpen((prev) => !prev)}
             >
-              <span className="kern-label">Menü</span>
+              <span className="kern-label">
+                {mobileOpen ? "Schließen" : "Menü"}
+              </span>
             </button>
           </div>
 
@@ -93,7 +95,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      <main className="app-main" id="main-content">
+      <main className="app-main" id="main-content" tabIndex={-1}>
         <div className="kern-container">{children}</div>
       </main>
 

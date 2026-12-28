@@ -29,27 +29,37 @@ setWorkerUrl(
 export function useMapLibre() {
   const [map, setMap] = useState<MaplibreMap | null>(null);
 
+  const [failed, setFailed] = useState(false);
   const containerRef = useCallback((container: HTMLDivElement) => {
-    const instance = new MaplibreMap({
-      container,
-      style: MAP_STYLE_URL,
-      center: KARLSRUHE_CENTER,
-      zoom: KARLSRUHE_ZOOM,
-      attributionControl: false,
-      cooperativeGestures: true,
-      locale: {
-        "Map.Title": "Karte",
-        "Popup.Close": "Schließen",
-        "AttributionControl.ToggleAttribution": "Quellen ein- oder ausblenden",
-        "NavigationControl.ZoomIn": "Vergrößern",
-        "NavigationControl.ZoomOut": "Verkleinern",
-        "CooperativeGesturesHandler.MobileHelpText":
-          "Mit zwei Fingern die Karte verschieben",
-        "CooperativeGesturesHandler.MacHelpText": "Mit ⌘ und Scrollen zoomen",
-        "CooperativeGesturesHandler.WindowsHelpText":
-          "Mit Strg und Scrollen zoomen",
-      },
-    });
+    setFailed(false);
+    let instance: MaplibreMap;
+    try {
+      instance = new MaplibreMap({
+        container,
+        style: MAP_STYLE_URL,
+        center: KARLSRUHE_CENTER,
+        zoom: KARLSRUHE_ZOOM,
+        attributionControl: false,
+        cooperativeGestures: true,
+        locale: {
+          "Map.Title": "Karte",
+          "Popup.Close": "Schließen",
+          "AttributionControl.ToggleAttribution":
+            "Quellen ein- oder ausblenden",
+          "NavigationControl.ZoomIn": "Vergrößern",
+          "NavigationControl.ZoomOut": "Verkleinern",
+          "CooperativeGesturesHandler.MobileHelpText":
+            "Mit zwei Fingern die Karte verschieben",
+          "CooperativeGesturesHandler.MacHelpText": "Mit ⌘ und Scrollen zoomen",
+          "CooperativeGesturesHandler.WindowsHelpText":
+            "Mit Strg und Scrollen zoomen",
+        },
+      });
+    } catch {
+      // WebGL can be unavailable even when the map data loaded.
+      setFailed(true);
+      return;
+    }
 
     instance.addControl(
       new AttributionControl({
@@ -62,13 +72,21 @@ export function useMapLibre() {
       new NavigationControl({ showCompass: false }),
       "top-right",
     );
-    instance.once("style.load", () => setMap(instance));
+    // Tile errors after startup should never obscure an interactive map.
+    const fail = () => setFailed(true);
+    instance.on("error", fail);
+    instance.once("style.load", () => {
+      instance.off("error", fail);
+      setFailed(false);
+      setMap(instance);
+    });
 
     return () => {
       setMap(null);
+      instance.off("error", fail);
       instance.remove();
     };
   }, []);
 
-  return { containerRef, map };
+  return { containerRef, map, failed };
 }

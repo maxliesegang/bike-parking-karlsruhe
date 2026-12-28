@@ -6,6 +6,7 @@ import {
   KARLSRUHE_CENTER,
   KARLSRUHE_ZOOM,
 } from "@/lib/map/maplibre";
+import { MapCanvas } from "./MapCanvas";
 import { useMapLibre } from "@/lib/map/useMapLibre";
 import { useJson } from "@/lib/map/useJson";
 import {
@@ -22,7 +23,8 @@ import { type CoverageGrid, COVERAGE_DATA_URL } from "@/models/coverage";
 export default function ParkingMapInner() {
   const router = useRouter();
   const { basePath } = router;
-  const { containerRef, map } = useMapLibre();
+  const canvas = useMapLibre();
+  const { map } = canvas;
   const view = MAP_VIEWS.find((v) => v === router.query.ansicht) ?? "anlagen";
   const { data: parkings, failed } = useJson<MapParking[]>(
     `${basePath}${MAP_DATA_URL}`,
@@ -105,7 +107,7 @@ export default function ParkingMapInner() {
       </p>
 
       <div className="app-map-frame">
-        <div ref={containerRef} className="app-map-canvas" />
+        <MapCanvas {...canvas} />
       </div>
 
       {!waitingForCoverage && meta.legend && (

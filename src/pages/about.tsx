@@ -11,7 +11,6 @@ export default function About() {
           name="description"
           content="Informationen über die Datenquellen der Fahrrad-Abstellanlagen"
         />
-        <link rel="icon" href="/favicon.ico" />
       </Head>
 
       <div className="app-page">
@@ -45,9 +44,15 @@ export default function About() {
               ab.
             </p>
             <p>
-              <strong>Privates Parken</strong> (Zugang <em>private</em>,{" "}
-              <em>no</em> oder <em>restricted</em>) bleibt außen vor.
-              Kundenparkplätze, etwa an Supermärkten, sind enthalten.
+              <strong>Zugang.</strong> Private und gesperrte Anlagen bleiben
+              außen vor. Anlagen für Kundschaft oder mit unklarem Zugang zählen
+              mit. Die{" "}
+              <Link className="kern-link" href="/standorte">
+                Standortsuche
+              </Link>{" "}
+              zeigt getrennt, bei welchen Zielen mindestens eine Anlage für alle
+              zugänglich ist. Dazu zählen auch Anlagen auf Privatgrund, wenn die
+              öffentliche Nutzung geduldet wird.
             </p>
             <p>
               © OpenStreetMap-Mitwirkende. Veröffentlicht unter der{" "}

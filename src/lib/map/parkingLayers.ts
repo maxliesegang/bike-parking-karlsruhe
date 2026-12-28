@@ -1,3 +1,4 @@
+import { accessDescription } from "../osm/labels";
 // Layers are added once. Roof and Bike+Ride views share the unclustered points.
 import { distanceM } from "../geoUtils";
 import type { Map as MaplibreMap } from "maplibre-gl";
@@ -42,7 +43,7 @@ interface ViewMeta {
 export const VIEW_META: Record<MapView, ViewMeta> = {
   anlagen: {
     label: "Anlagen",
-    hint: "Ein Punkt steht für eine Anlage. Beim Herauszoomen zeigt die Zahl im Kreis, wie viele Anlagen dort liegen.",
+    hint: "Wählen Sie einen Punkt für Details zu Plätzen und Zugang. Zahlen im Kreis zeigen, wie viele Anlagen dort liegen.",
     legend: null,
     legendCaption: "",
   },
@@ -104,15 +105,7 @@ function parkingPopup(p: MapParking): string {
   );
   if (p.bikeRide) properties.push("Bike+Ride");
   if (p.fee) properties.push("kostenpflichtig");
-  const access: Record<string, string> = {
-    yes: "allgemein zugänglich",
-    permissive: "Zugang geduldet",
-    customers: "nur für Kundschaft",
-    permit: "nur mit Genehmigung",
-  };
-  properties.push(
-    p.access ? (access[p.access] ?? `Zugang: ${p.access}`) : "Zugang unklar",
-  );
+  properties.push(accessDescription(p.access));
 
   return popupHtml([
     `<strong>${escapeHtml(p.name || "Fahrrad-Abstellanlage")}</strong>`,

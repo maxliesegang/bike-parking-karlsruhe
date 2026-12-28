@@ -185,6 +185,7 @@ export default function DataTable<T extends object>({
   const [order, setOrder] = useState<"asc" | "desc">("asc");
   const [query, setQuery] = useState("");
   const filterId = useId();
+  const search = useRef<HTMLInputElement>(null);
   const [limit, setLimit] = useState(60);
 
   const isNumeric = (type: ColumnType) => type === "number" || type === "bar";
@@ -264,6 +265,7 @@ export default function DataTable<T extends object>({
   }, [columns, data]);
 
   const isLong = data.length > LONG_TABLE_ROWS;
+  const showSearch = isLong || query.length > 0;
   const {
     ref: scrollRef,
     edges,
@@ -273,13 +275,15 @@ export default function DataTable<T extends object>({
   return (
     <div className="app-table-frame" data-overflow={edges}>
       <div className="app-table-toolbar">
-        {isLong ? (
+        {showSearch ? (
           <div className="kern-form-input app-table-filter">
             <label className="kern-sr-only kern-label" htmlFor={filterId}>
               {ariaLabel} filtern
             </label>
             <input
+              ref={search}
               id={filterId}
+              aria-controls={id}
               className="kern-form-input__input"
               type="search"
               value={query}
@@ -297,11 +301,13 @@ export default function DataTable<T extends object>({
           </div>
         ) : (
           <span className="app-table-meta">
-            {data.length.toLocaleString("de-DE")} Einträge
+            {data.length === 1
+              ? "1 Eintrag"
+              : `${data.length.toLocaleString("de-DE")} Einträge`}
           </span>
         )}
         <span className="app-table-meta" aria-live="polite">
-          {isLong &&
+          {showSearch &&
             `${sortedData.length.toLocaleString("de-DE")} von ${data.length.toLocaleString("de-DE")} Einträgen · `}
           {sortedColumn
             ? `sortiert nach ${sortedColumn.label}, ${order === "asc" ? "aufsteigend" : "absteigend"}`
@@ -326,7 +332,7 @@ export default function DataTable<T extends object>({
             }
             aria-label={`${ariaLabel} als CSV herunterladen`}
           >
-            CSV herunterladen
+            {query.trim() ? "Treffer als CSV" : "CSV herunterladen"}
           </button>
         )}
       </div>
@@ -408,15 +414,18 @@ export default function DataTable<T extends object>({
           </button>
         )}
       </section>
-      {sortedData.length === 0 && (
+      {sortedData.length === 0 && query.trim() && (
         <p className="app-table-empty">
           Kein Eintrag passt zu „{query}“.{" "}
           <button
             type="button"
             className="app-sort-button"
-            onClick={() => setQuery("")}
+            onClick={() => {
+              setQuery("");
+              search.current?.focus();
+            }}
           >
-            Filter zurücksetzen
+            Suche löschen
           </button>
         </p>
       )}

@@ -73,7 +73,7 @@ export default function Vergleich({ comparison }: { comparison: Entry[] }) {
               </table>
             </div>
           ) : (
-            <p>Für Karlsruhe liegen keine städtischen Einträge vor.</p>
+            <p>Für diesen Vergleich sind keine städtischen Daten verfügbar.</p>
           )}
           <p>
             Wie viele Standorte in einem Verzeichnis fehlen, zeigt erst ein
@@ -103,7 +103,7 @@ export const getStaticProps: GetStaticProps<{
         ? [
             { category: "Anlagen", osm: osm.length, city: city.length },
             {
-              category: "Davon mit mindestens einem erfassten Platz",
+              category: "Davon mit Platzzahl ab 1",
               osm: osm.filter((p) => p.capacity > 0).length,
               city: city.filter((a) => a.stellplaetze > 0).length,
             },

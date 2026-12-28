@@ -1,3 +1,4 @@
+import { parkingAccess, type Access } from "./labels";
 import { distanceM } from "../geoUtils";
 import type { MapParking } from "@/models/map-parking";
 
@@ -29,8 +30,7 @@ export function inspectTarget(
   let capacity = 0;
   let missing = 0;
   let facilities = 0;
-  let restricted = 0;
-  let unknownAccess = 0;
+  let access: Access | null = null;
   for (const [index, p] of points.entries()) {
     const distance = distanceM(d.lng, d.lat, p.lng, p.lat);
     nearest = Math.min(nearest, distance);
@@ -39,8 +39,15 @@ export function inspectTarget(
     soleIndex = index;
     capacity += p.capacity;
     if (!p.capacityTagged) missing++;
-    if (!p.access) unknownAccess++;
-    else if (!["yes", "permissive", "public"].includes(p.access)) restricted++;
+    // One public option suffices. Only call a target restricted if all are.
+    const current = parkingAccess(p.access);
+    if (
+      !access ||
+      current === "public" ||
+      (current === "unknown" && access === "restricted")
+    ) {
+      access = current;
+    }
   }
   return {
     ...d,
@@ -49,8 +56,7 @@ export function inspectTarget(
     facilities,
     capacity,
     missing,
-    restricted,
-    unknownAccess,
+    access,
   };
 }
 export type Target = ReturnType<typeof inspectTarget>;

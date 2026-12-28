@@ -1,3 +1,4 @@
+import { ACCESS_LABEL, parkingAccess } from "@/lib/osm/labels";
 import { useMemo } from "react";
 import { sharedFacilities, type Target } from "@/lib/osm/destinations";
 import type { MapParking } from "@/models/map-parking";
@@ -37,11 +38,7 @@ export function SharedResults({
     type: p.type,
     lat: p.lat,
     lng: p.lng,
-    access: !p.access
-      ? "Unklar"
-      : ["yes", "public", "permissive"].includes(p.access)
-        ? "Allgemein"
-        : "Eingeschränkt",
+    access: ACCESS_LABEL[parkingAccess(p.access)],
   }));
   const columns: Column<(typeof rows)[number]>[] = [
     {
@@ -139,7 +136,7 @@ export function SharedResults({
                   : `${row.capacity} Plätze`}
               </h2>
               <p>
-                {row.type} · Zugang {row.access.toLowerCase()}
+                {row.type} · {row.access}
               </p>
               <strong>Einzige Anlage in {radius} m für</strong>
               <ul>

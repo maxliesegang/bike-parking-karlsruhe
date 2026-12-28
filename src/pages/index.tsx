@@ -8,13 +8,13 @@ const topics = [
   {
     title: "Entfernungskarte",
     href: "/karte?ansicht=erreichbarkeit",
-    text: "Wie weit ist es von hier zur nächsten Anlage?",
+    text: "Wie weit ist die nächste Anlage von einem Punkt auf der Karte entfernt?",
     icon: "M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2z M9 3v16 M15 5v16",
   },
   {
     title: "Lücken finden",
     href: "/standorte",
-    text: "Wo fehlt ein Fahrradständer vor der Schule oder beim Bäcker?",
+    text: "Bei welchen Schulen, Geschäften oder Haltestellen ist kein Fahrradständer erfasst?",
     icon: "M19 10c0 5-7 12-7 12S5 15 5 10a7 7 0 1 1 14 0 M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
   },
   {
@@ -26,7 +26,7 @@ const topics = [
   {
     title: "Ortsvergleich",
     href: "/analyse",
-    text: "In welchen Stadtteilen haben Schulen, Geschäfte oder Haltestellen eine Anlage in der Nähe?",
+    text: "Wie gut sind die Ziele in meinem Stadtteil oder meiner Gemeinde versorgt?",
     icon: "M3 3v18h18 M7 16v-6 M12 16V4 M17 16V8",
   },
   {

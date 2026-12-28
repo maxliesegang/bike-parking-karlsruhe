@@ -78,6 +78,13 @@ export default function Progress({ history, yearRows }: ProgressProps) {
           Platzzahlen. Wie viele Plätze neu gebaut wurden, lässt sich daraus
           nicht ablesen.
         </PageHeader>
+        {yearRows.length > 0 && (
+          <div>
+            <a className="kern-link" href="#years-heading">
+              Direkt zu den Jahresständen und zum CSV-Download
+            </a>
+          </div>
+        )}
         <section className="app-section" aria-labelledby="history-heading">
           <SectionHeader id="history-heading" title="Einträge in OpenStreetMap">
             {history.length > 0 &&

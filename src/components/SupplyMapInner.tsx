@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/router";
 import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
+import { MapCanvas } from "./MapCanvas";
 import { useMapLibre } from "@/lib/map/useMapLibre";
 import { useJson } from "@/lib/map/useJson";
 import {
@@ -57,7 +58,8 @@ export default function SupplyMapInner({
   radius: number;
 }) {
   const { basePath } = useRouter();
-  const { containerRef, map } = useMapLibre();
+  const canvas = useMapLibre();
+  const { map } = canvas;
   const { data: shapes, failed } = useJson<Shapes>(
     `${basePath}${REGION_SHAPES_URL}`,
     true,
@@ -151,7 +153,7 @@ export default function SupplyMapInner({
   return (
     <div className="app-map app-map--bounded">
       <div className="app-map-frame">
-        <div ref={containerRef} className="app-map-canvas" />
+        <MapCanvas {...canvas} />
       </div>
       <MapLegend
         stops={

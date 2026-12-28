@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { LngLatBounds, type GeoJSONSource } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
+import { MapCanvas } from "./MapCanvas";
 import { useMapLibre } from "@/lib/map/useMapLibre";
 import { ensurePointSource, MAP_COLORS } from "@/lib/map/maplibre";
 import type { Target } from "@/lib/osm/destinations";
@@ -21,7 +22,8 @@ export default function TargetMap({
   radius,
   onSelect,
 }: Props) {
-  const { containerRef, map } = useMapLibre();
+  const canvas = useMapLibre();
+  const { map } = canvas;
   useEffect(() => {
     if (!map) return;
     if (ensurePointSource(map, "nearby", points)) {
@@ -145,5 +147,5 @@ export default function TargetMap({
       map.fitBounds(bounds, { padding: 32, maxZoom: 16, duration: 0 });
     }
   }, [map, targets, selected, radius]);
-  return <div ref={containerRef} className="app-map-canvas" />;
+  return <MapCanvas {...canvas} />;
 }

@@ -33,3 +33,33 @@ export function parkingTypeLabel(value: string | undefined): string {
 
 // Access values that mark parking as not publicly usable — dropped entirely.
 export const PRIVATE_ACCESS = new Set(["private", "no", "restricted"]);
+
+export const ACCESS_LABEL = {
+  public: "Öffentlich zugänglich",
+  unknown: "Zugang unklar",
+  restricted: "Nur eingeschränkt zugänglich",
+};
+
+export type Access = keyof typeof ACCESS_LABEL;
+
+const accessDetails = new Map<string, [Access, string]>([
+  ["yes", ["public", "öffentlich zugänglich"]],
+  ["public", ["public", "öffentlich zugänglich"]],
+  ["permissive", ["public", "öffentliche Nutzung geduldet"]],
+  ["customers", ["restricted", "nur für Kundschaft"]],
+  ["permit", ["restricted", "nur mit Genehmigung"]],
+  ["members", ["restricted", "nur für Mitglieder"]],
+  ["visitors", ["restricted", "nur für Gäste"]],
+  [
+    "customers;visitors;members",
+    ["restricted", "nur für Kundschaft, Gäste und Mitglieder"],
+  ],
+]);
+
+export function parkingAccess(value: string): Access {
+  return accessDetails.get(value)?.[0] ?? "unknown";
+}
+
+export function accessDescription(value: string): string {
+  return accessDetails.get(value)?.[1] ?? ACCESS_LABEL.unknown;
+}

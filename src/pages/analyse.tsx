@@ -11,6 +11,7 @@ import {
   type SupplyEntry,
 } from "@/lib/osm/regionMetrics";
 import { PEER_GROUPS, type PeerGroup } from "@/lib/osm/peerGroups";
+import { accessDescription } from "@/lib/osm/labels";
 import { median, de } from "@/lib/math";
 import { writeRegionShapes } from "@/lib/mapDataWriter";
 import { useJson } from "@/lib/map/useJson";
@@ -64,6 +65,7 @@ function Sites({ name }: { name: string }) {
       lat: p.lat,
       lng: p.lng,
       type: p.type,
+      access: accessDescription(p.access),
       capacity: p.capacityTagged ? p.capacity : "—",
       roof: p.covered ? "Ja" : p.equipment === "open" ? "Nein" : "Unklar",
       ride: p.bikeRide ? "Ja" : "—",
@@ -80,6 +82,7 @@ function Sites({ name }: { name: string }) {
       ),
     },
     { key: "capacity", label: "Plätze", type: "bar" },
+    { key: "access", label: "Zugang", type: "text" },
     { key: "roof", label: "Dach", type: "text" },
     { key: "ride", label: "Bike+Ride", type: "text" },
     { key: "type", label: "Bauart", type: "text" },
@@ -143,8 +146,9 @@ function Sites({ name }: { name: string }) {
         <p role="status">Für diese Auswahl sind keine Anlagen erfasst.</p>
       )}
       <p className="app-footnote">
-        „—“ bedeutet, dass keine Platzzahl vorliegt oder die Anlage nicht als
-        Bike+Ride gekennzeichnet ist.
+        Der Standort öffnet die Anlage in OpenStreetMap. „—“ bedeutet, dass
+        keine Platzzahl vorliegt oder die Anlage nicht als Bike+Ride
+        gekennzeichnet ist.
       </p>
     </>
   );
@@ -552,7 +556,7 @@ export default function Analyse({ supply }: AnalyseProps) {
             </SectionHeader>
             <MethodNote
               key={selected.name + ride}
-              title="Einzelne Anlagen und CSV"
+              title="Standorte, Zugang und CSV"
               initiallyOpen={Boolean(
                 ride || query.br || query.dach || query.fehlt,
               )}

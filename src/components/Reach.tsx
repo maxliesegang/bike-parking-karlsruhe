@@ -1,3 +1,4 @@
+import { ACCESS_LABEL, type Access } from "@/lib/osm/labels";
 import { useMemo, useCallback } from "react";
 import { TargetMap } from "./TargetMapLoader";
 import { SharedResults } from "./SharedResults";
@@ -32,13 +33,12 @@ export interface ReachProps {
 }
 
 const status = (d: Target) =>
-  !d.facilities
-    ? "Keine Anlage"
-    : d.restricted === d.facilities
-      ? "Zugang eingeschränkt"
-      : d.unknownAccess + d.restricted === d.facilities
-        ? "Zugang unklar"
-        : "Zugang bestätigt";
+  d.access ? ACCESS_LABEL[d.access] : "Keine Anlage";
+const accessRows = [
+  ["public", "✓"],
+  ["unknown", "?"],
+  ["restricted", "!"],
+] as const;
 const url = (d: Destination) => `https://www.openstreetmap.org/${d.id}`;
 
 export function Reach({ places, date }: ReachProps) {
@@ -117,14 +117,19 @@ export function Reach({ places, date }: ReachProps) {
       ).length
     : 0;
   const covered = targets.length - gaps.length;
-  const restricted = targets.filter(
-    (d) => d.facilities && d.restricted === d.facilities,
-  ).length;
+  const counts: Record<Access, number> = {
+    public: 0,
+    unknown: 0,
+    restricted: 0,
+  };
+  for (const target of targets) {
+    if (target.access) counts[target.access]++;
+  }
   const onlyGaps = query.luecken === "1" && gaps.length > 0;
   const rows = (onlyGaps ? gaps : targets)
     .map((d) => ({
       ...d,
-      access: status(d),
+      accessLabel: status(d),
       spaces: d.facilities === d.missing ? "—" : d.capacity,
     }))
     .sort((a, b) => (b.nearest ?? 0) - (a.nearest ?? 0));
@@ -151,7 +156,7 @@ export function Reach({ places, date }: ReachProps) {
     { key: "nearest", label: "Nächste Anlage (m)", type: "number" },
     { key: "facilities", label: `Anlagen in ${radius} m`, type: "number" },
     { key: "spaces", label: "Erfasste Plätze", type: "number" },
-    { key: "access", label: "Zugang", type: "text" },
+    { key: "accessLabel", label: "Zugang", type: "text" },
     { key: "category", label: "Art", type: "text" },
   ];
   return (
@@ -162,7 +167,7 @@ export function Reach({ places, date }: ReachProps) {
       >
         {shared
           ? "Welche Anlage ist für mehrere Ziele die einzige im Umkreis? Hier lohnt sich eine Zählung zu den Stoßzeiten."
-          : "Wo ist der Weg zum nächsten Fahrradständer weit? Die Vorschläge zeigen Orte für eine Begehung."}
+          : "Bei welchen Zielen fehlt eine Anlage im Umkreis? Die Vorschläge zeigen, wo sich ein Blick vor Ort lohnt."}
       </PageHeader>
       <section className="app-section" aria-label="Abdeckung untersuchen">
         <fieldset className="app-filter" aria-label="Fragestellung">
@@ -244,9 +249,9 @@ export function Reach({ places, date }: ReachProps) {
               <>
                 <div className="app-reach">
                   <h2 className="kern-heading-large">
-                    Anlage im Umkreis von {radius} m bei {de(covered)} von{" "}
-                    {de(targets.length)}{" "}
-                    {targets.length === 1 ? "Ziel" : "Zielen"}
+                    {de(covered)} von {de(targets.length)}{" "}
+                    {targets.length === 1 ? "Ziel" : "Zielen"} mit Anlage im
+                    Umkreis von {radius} m
                   </h2>
                   <div className="app-stock-bar" aria-hidden="true">
                     <span
@@ -268,17 +273,53 @@ export function Reach({ places, date }: ReachProps) {
                     </strong>
                   </div>
                 </div>
+                {covered > 0 && (
+                  <>
+                    <h3 className="kern-heading-small">
+                      Zugang zu den Anlagen im Umkreis
+                    </h3>
+                    <dl className="app-access">
+                      {accessRows.map(([key, symbol]) => (
+                        <div key={key}>
+                          <dt>
+                            <span aria-hidden="true">{symbol}</span>{" "}
+                            {ACCESS_LABEL[key]}
+                          </dt>
+                          <dd>
+                            {de(counts[key])}{" "}
+                            {counts[key] === 1 ? "Ziel" : "Ziele"}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                    <MethodNote title="Was bedeuten die Zugangsangaben?">
+                      <p>
+                        Jedes Ziel zählt einmal. Maßgeblich sind die Angaben zu
+                        den Anlagen im Umkreis in OpenStreetMap.
+                      </p>
+                      <p>
+                        <strong>Öffentlich zugänglich</strong> bedeutet, dass
+                        mindestens eine Anlage für alle zugänglich ist. Das gilt
+                        auch, wenn der Eigentümer die Nutzung duldet und die
+                        Erlaubnis widerrufen kann.
+                      </p>
+                      <p>
+                        <strong>Zugang unklar</strong> bedeutet, dass keine
+                        Anlage als öffentlich zugänglich erfasst ist und bei
+                        mindestens einer die Angabe fehlt oder unklar ist.
+                      </p>
+                      <p>
+                        <strong>Nur eingeschränkt zugänglich</strong> bedeutet,
+                        dass alle Anlagen bestimmten Personen vorbehalten sind,
+                        etwa der Kundschaft eines Geschäfts oder Personen mit
+                        Genehmigung.
+                      </p>
+                    </MethodNote>
+                  </>
+                )}
                 <p className="app-footnote">
-                  Luftlinie zum Zielpunkt in OpenStreetMap. Auch
-                  Kundenparkplätze zählen mit.{" "}
-                  {restricted > 0 && (
-                    <>
-                      Bei {restricted}{" "}
-                      {restricted === 1 ? "Ziel gibt" : "Zielen gibt"} es im
-                      Umkreis nur Anlagen mit eingeschränktem Zugang.{" "}
-                    </>
-                  )}
-                  Ob Plätze frei sind, lässt sich vor Ort prüfen.
+                  Die Entfernung ist die Luftlinie zum Zielpunkt in
+                  OpenStreetMap. Ob Plätze frei sind, lässt sich vor Ort prüfen.
                 </p>
               </>
             )
@@ -476,9 +517,8 @@ export function Reach({ places, date }: ReachProps) {
           </p>
           <p>
             Der Umkreis ist frei wählbar und kein Planungsstandard. Auch
-            Kundenparkplätze und Anlagen ohne Zugangsangabe zählen. „Zugang
-            bestätigt“ bedeutet, dass mindestens eine Anlage als allgemein
-            zugänglich eingetragen ist. „—“ bedeutet, dass keine Platzzahl
+            Kundenparkplätze und Anlagen ohne Zugangsangabe zählen. Private
+            Anlagen sind ausgeschlossen. „—“ bedeutet, dass keine Platzzahl
             bekannt ist.
           </p>
           <p>
