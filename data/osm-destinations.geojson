@@ -1,6 +1,6 @@
 {
   "type": "FeatureCollection",
-  "timestamp": "2026-12-28T08:58:55Z",
+  "timestamp": "2027-01-01T09:55:18Z",
   "features": [
     {
       "type": "Feature",
@@ -13472,21 +13472,6 @@
       "properties": {
         "name": "Alkmann im Bootshaus",
         "amenity": "restaurant"
-      }
-    },
-    {
-      "type": "Feature",
-      "id": "node/1637483250",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          8.5931518,
-          49.1256764
-        ]
-      },
-      "properties": {
-        "name": "Central Apotheke",
-        "amenity": "pharmacy"
       }
     },
     {
@@ -33188,6 +33173,21 @@
     },
     {
       "type": "Feature",
+      "id": "node/11343787042",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          8.3796753,
+          48.9276964
+        ]
+      },
+      "properties": {
+        "name": "Elia",
+        "amenity": "restaurant"
+      }
+    },
+    {
+      "type": "Feature",
       "id": "node/11402602101",
       "geometry": {
         "type": "Point",
@@ -36895,6 +36895,21 @@
       "properties": {
         "name": "Tante m",
         "shop": "convenience"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/14538985816",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          8.4177701,
+          49.1211796
+        ]
+      },
+      "properties": {
+        "name": "Kungelhexen Linkenheim",
+        "amenity": "community_centre"
       }
     },
     {
@@ -50814,8 +50829,8 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          8.557825,
-          49.0915025
+          8.5578181,
+          49.0915103
         ]
       },
       "properties": {

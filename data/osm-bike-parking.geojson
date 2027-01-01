@@ -169,8 +169,8 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          8.4853662,
-          49.0020768
+          8.4853539,
+          49.0021188
         ]
       },
       "properties": {
@@ -19264,6 +19264,8 @@
       "properties": {
         "amenity": "bicycle_parking",
         "bicycle_parking": "stands",
+        "capacity": "10",
+        "check_date:capacity": "2026-12-30",
         "covered": "no"
       }
     },
@@ -55669,6 +55671,7 @@
         "amenity": "bicycle_parking",
         "bicycle_parking": "stands",
         "capacity": "8",
+        "capacity:cargo_bike": "8",
         "covered": "no",
         "fee": "no"
       }
